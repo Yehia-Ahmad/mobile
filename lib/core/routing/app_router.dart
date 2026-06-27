@@ -12,6 +12,7 @@ import '../../features/sales/invoice_history_screen.dart';
 import '../../features/sales/profit_report_screen.dart';
 import '../../features/sales/sale_form_screen.dart';
 import '../../features/website_images/website_images_screen.dart';
+import '../../features/website_orders/website_orders_screen.dart';
 
 final appRouter = GoRouter(
   routes: [
@@ -76,6 +77,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/website-images',
       builder: (_, _) => const WebsiteImagesScreen(),
+    ),
+    GoRoute(
+      path: '/website-orders',
+      builder: (_, _) => const WebsiteOrdersScreen(),
     ),
   ],
 );

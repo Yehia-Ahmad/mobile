@@ -142,6 +142,13 @@ class _Navigation extends StatelessWidget {
         path: '/website-images',
         icon: Icons.image_outlined,
       ),
+      (
+        label: Localizations.localeOf(context).languageCode == 'ar'
+            ? 'طلبات الموقع'
+            : 'Website orders',
+        path: '/website-orders',
+        icon: Icons.shopping_bag_outlined,
+      ),
     ];
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 18),

@@ -71,6 +71,29 @@ class ApiService {
         'data.creditSales',
         'data',
       ]).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  Future<PagedJson> websiteOrders({
+    String status = 'all',
+    int page = 1,
+    int limit = 10,
+  }) async {
+    final path = status == 'all' ? 'website-orders' : 'website-orders/$status';
+    final response = await get(path, query: {'page': page, 'limit': limit});
+    final items = extractList(response, const [
+      'websiteOrders',
+      'orders',
+      'data.orders',
+      'data.websiteOrders',
+      'data',
+    ]).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    final pagination = _extractPagination(response);
+    return PagedJson(
+      items: items,
+      page: _intValue(pagination['page'], page),
+      totalPages: _intValue(pagination['totalPages'], page),
+      hasNextPage: pagination['hasNextPage'] == true,
+    );
+  }
+
   Future<List<WebsiteImageModel>> websiteImages() async =>
       extractList(await get('website-images'), const [
         'websiteImages',
@@ -113,6 +136,20 @@ class PagedProducts {
   });
 
   final List<Product> items;
+  final int page;
+  final int totalPages;
+  final bool hasNextPage;
+}
+
+class PagedJson {
+  const PagedJson({
+    required this.items,
+    required this.page,
+    required this.totalPages,
+    required this.hasNextPage,
+  });
+
+  final List<Json> items;
   final int page;
   final int totalPages;
   final bool hasNextPage;
