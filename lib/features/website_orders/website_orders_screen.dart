@@ -222,7 +222,9 @@ class _WebsiteOrdersScreenState extends ConsumerState<WebsiteOrdersScreen> {
           controller: controller,
           minLines: 2,
           maxLines: 4,
-          decoration: InputDecoration(labelText: _label(context, 'ملاحظة', 'Note')),
+          decoration: InputDecoration(
+            labelText: _label(context, 'ملاحظة', 'Note'),
+          ),
         ),
         actions: [
           TextButton(
@@ -264,7 +266,9 @@ class _WebsiteOrderCard extends StatelessWidget {
       child: ExpansionTile(
         leading: CircleAvatar(child: Icon(_statusIcon(status))),
         title: Text(_text(order['customerName'] ?? order['name'])),
-        subtitle: Text('${_statusLabel(context, status)} • ${_date(_orderDate(order))}'),
+        subtitle: Text(
+          '${_statusLabel(context, status)} • ${_date(_orderDate(order))}',
+        ),
         trailing: Text(total),
         children: [
           Padding(
@@ -275,7 +279,10 @@ class _WebsiteOrderCard extends StatelessWidget {
                 _DetailGrid(
                   rows: [
                     (_label(context, 'رقم الطلب', 'Order ID'), _id(order)),
-                    (context.l10n.customerName, order['customerName'] ?? order['name']),
+                    (
+                      context.l10n.customerName,
+                      order['customerName'] ?? order['name'],
+                    ),
                     (
                       context.l10n.customerPhone,
                       order['customerPhone'] ?? order['phone'],
@@ -286,7 +293,10 @@ class _WebsiteOrderCard extends StatelessWidget {
                       order['shippingLocation'] ?? order['address'],
                     ),
                     (context.l10n.shippingFees, _money(order['shippingFees'])),
-                    (context.l10n.discountAmount, _money(order['discountAmount'])),
+                    (
+                      context.l10n.discountAmount,
+                      _money(order['discountAmount']),
+                    ),
                     (context.l10n.invoiceTotal, total),
                     (
                       _label(context, 'رقم الفاتورة', 'Invoice ID'),
@@ -295,8 +305,14 @@ class _WebsiteOrderCard extends StatelessWidget {
                           order['invoiceId'] ??
                           order['invoice']?['_id'],
                     ),
-                    (_label(context, 'تاريخ الرد', 'Refunded at'), _date(order['refundedAt'])),
-                    (_label(context, 'ملاحظة', 'Note'), order['note'] ?? order['refundNote']),
+                    (
+                      _label(context, 'تاريخ الرد', 'Refunded at'),
+                      _date(order['refundedAt']),
+                    ),
+                    (
+                      _label(context, 'ملاحظة', 'Note'),
+                      order['note'] ?? order['refundNote'],
+                    ),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -347,7 +363,8 @@ class _OrderItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _SubCard(
     title: _text(item['productName'] ?? item['name']),
-    subtitle: '${context.l10n.code}: ${_text(item['productCode'] ?? item['code'])}',
+    subtitle:
+        '${context.l10n.code}: ${_text(item['productCode'] ?? item['code'])}',
     rows: [
       (context.l10n.category, item['categoryName']),
       (
@@ -356,7 +373,9 @@ class _OrderItemCard extends StatelessWidget {
       ),
       (
         context.l10n.price,
-        _money(item['unitPrice'] ?? item['price'] ?? item['productPricePerEach']),
+        _money(
+          item['unitPrice'] ?? item['price'] ?? item['productPricePerEach'],
+        ),
       ),
       (
         _label(context, 'الإجمالي', 'Line total'),

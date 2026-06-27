@@ -43,10 +43,11 @@ class ApiService {
         'limit': limit,
       },
     );
-    final items = extractList(
-      response,
-      const ['products', 'data.products', 'data'],
-    ).map(Product.fromJson).toList();
+    final items = extractList(response, const [
+      'products',
+      'data.products',
+      'data',
+    ]).map(Product.fromJson).toList();
     final pagination = _extractPagination(response);
     return PagedProducts(
       items: items,
@@ -55,6 +56,7 @@ class ApiService {
       hasNextPage: pagination['hasNextPage'] == true,
     );
   }
+
   Future<List<Product>> searchProducts(String query) async => extractList(
     await get('products/search', query: {'q': query}),
     const ['products', 'data.products', 'data'],
