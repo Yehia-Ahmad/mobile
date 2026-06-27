@@ -1,7 +1,6 @@
 import 'package:go_router/go_router.dart';
 
 import '../../data/models/models.dart';
-import '../../features/admins/admins_screen.dart';
 import '../../features/customers/customer_detail_screen.dart';
 import '../../features/customers/customers_screen.dart';
 import '../../features/ecommerce/ecommerce_settings_screen.dart';
@@ -62,7 +61,6 @@ final appRouter = GoRouter(
       path: '/products/profit-report',
       redirect: (_, _) => '/profit-report',
     ),
-    GoRoute(path: '/admins', builder: (_, _) => const AdminsScreen()),
     GoRoute(
       path: '/ecommerce-settings',
       builder: (_, _) => const EcommerceSettingsScreen(),

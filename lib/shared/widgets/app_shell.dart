@@ -133,11 +133,6 @@ class _Navigation extends StatelessWidget {
         icon: Icons.bar_chart_outlined,
       ),
       (
-        label: context.l10n.admins,
-        path: '/admins',
-        icon: Icons.admin_panel_settings_outlined,
-      ),
-      (
         label: context.l10n.ecommerce,
         path: '/ecommerce-settings',
         icon: Icons.storefront_outlined,

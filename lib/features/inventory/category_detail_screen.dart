@@ -7,75 +7,218 @@ import '../../data/services/providers.dart';
 import '../../shared/widgets/app_shell.dart';
 import '../../shared/widgets/common_widgets.dart';
 
-final categoryProductsProvider = FutureProvider.family<List<Product>, String>(
-  (ref, id) => ref.watch(apiServiceProvider).products(categoryId: id),
-);
-
-class CategoryDetailScreen extends ConsumerWidget {
+class CategoryDetailScreen extends ConsumerStatefulWidget {
   const CategoryDetailScreen({required this.id, this.name, super.key});
   final String id;
   final String? name;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final products = ref.watch(categoryProductsProvider(id));
-    return AppShell(
-      title: name ?? context.l10n.categoryProducts,
-      actions: [
-        IconButton(
-          onPressed: () => _productForm(context, ref),
-          icon: const Icon(Icons.add_shopping_cart),
-        ),
-      ],
-      child: products.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => ErrorState(
-          e,
-          onRetry: () => ref.invalidate(categoryProductsProvider(id)),
-        ),
-        data: (items) => items.isEmpty
-            ? EmptyState(context.l10n.noProductsInCategory)
-            : ListView.separated(
-                itemCount: items.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 8),
-                itemBuilder: (_, i) => Card(
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      child: Text('${items[i].inventoryCount}'),
-                    ),
-                    title: Text(items[i].name),
-                    subtitle: Text(
-                      context.l10n.productCodeRetail(
-                        items[i].code,
-                        items[i].retailPrice.toStringAsFixed(2),
-                      ),
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.go(
-                      '/products/edit/${items[i].id}',
-                      extra: items[i],
-                    ),
-                  ),
-                ),
-              ),
+  ConsumerState<CategoryDetailScreen> createState() =>
+      _CategoryDetailScreenState();
+}
+
+class _CategoryDetailScreenState extends ConsumerState<CategoryDetailScreen> {
+  static const _pageLimit = 10;
+
+  final _scrollController = ScrollController();
+  final _items = <Product>[];
+  var _page = 1;
+  var _hasNextPage = false;
+  var _isInitialLoading = true;
+  var _isLoadingMore = false;
+  Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_loadMoreWhenNearBottom);
+    _loadFirstPage();
+  }
+
+  @override
+  void didUpdateWidget(CategoryDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.id != widget.id) _loadFirstPage();
+  }
+
+  @override
+  void dispose() {
+    _scrollController
+      ..removeListener(_loadMoreWhenNearBottom)
+      ..dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadFirstPage() async {
+    setState(() {
+      _items.clear();
+      _page = 1;
+      _hasNextPage = false;
+      _isInitialLoading = true;
+      _isLoadingMore = false;
+      _error = null;
+    });
+    try {
+      final page = await ref
+          .read(apiServiceProvider)
+          .pagedProducts(categoryId: widget.id, page: 1, limit: _pageLimit);
+      if (!mounted) return;
+      setState(() {
+        _items.addAll(page.items);
+        _page = page.page;
+        _hasNextPage = page.hasNextPage;
+        _isInitialLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e;
+        _isInitialLoading = false;
+      });
+    }
+  }
+
+  Future<void> _loadNextPage() async {
+    if (_isInitialLoading || _isLoadingMore || !_hasNextPage) return;
+    setState(() {
+      _isLoadingMore = true;
+      _error = null;
+    });
+    try {
+      final nextPage = _page + 1;
+      final page = await ref.read(apiServiceProvider).pagedProducts(
+        categoryId: widget.id,
+        page: nextPage,
+        limit: _pageLimit,
+      );
+      if (!mounted) return;
+      setState(() {
+        _items.addAll(page.items);
+        _page = page.page;
+        _hasNextPage = page.hasNextPage;
+        _isLoadingMore = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e;
+        _isLoadingMore = false;
+      });
+    }
+  }
+
+  void _loadMoreWhenNearBottom() {
+    if (!_scrollController.hasClients) return;
+    if (_scrollController.position.extentAfter < 240) {
+      _loadNextPage();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AppShell(
+    title: widget.name ?? context.l10n.categoryProducts,
+    actions: [
+      IconButton(
+        onPressed: () => _productForm(context),
+        icon: const Icon(Icons.add_shopping_cart),
       ),
+    ],
+    child: _body(context),
+  );
+
+  Widget _body(BuildContext context) {
+    if (_isInitialLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null && _items.isEmpty) {
+      return ErrorState(_error!, onRetry: _loadFirstPage);
+    }
+    if (_items.isEmpty) {
+      return EmptyState(context.l10n.noProductsInCategory);
+    }
+    final hasFooter =
+        _hasNextPage || _isLoadingMore || (_error != null && _items.isNotEmpty);
+    return ListView.separated(
+      controller: _scrollController,
+      itemCount: _items.length + (hasFooter ? 1 : 0),
+      separatorBuilder: (_, _) => const SizedBox(height: 8),
+      itemBuilder: (_, i) {
+        if (i >= _items.length) {
+          return _PaginationFooter(error: _error, onRetry: _loadNextPage);
+        }
+        final product = _items[i];
+        return Card(
+          child: ListTile(
+            leading: CircleAvatar(child: Text('${product.inventoryCount}')),
+            title: Text(product.name),
+            subtitle: Text(
+              context.l10n.productCodeRetail(
+                product.code,
+                product.retailPrice.toStringAsFixed(2),
+              ),
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.go(
+              '/products/edit/${product.id}',
+              extra: product,
+            ),
+          ),
+        );
+      },
     );
   }
 
-  Future<void> _productForm(BuildContext context, WidgetRef ref) async {
+  Future<void> _productForm(BuildContext context) async {
     final result = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (_) => ProductFormDialog(categoryId: id),
+      builder: (_) => ProductFormDialog(categoryId: widget.id),
     );
     if (result == null || !context.mounted) return;
     try {
       await ref.read(apiServiceProvider).post('products', result);
-      ref.invalidate(categoryProductsProvider(id));
+      await _loadFirstPage();
       if (context.mounted) showMessage(context, context.l10n.productCreated);
     } catch (e) {
       if (context.mounted) {
         showMessage(context, localizedApiError(context, e), error: true);
       }
     }
+  }
+}
+
+class _PaginationFooter extends StatelessWidget {
+  const _PaginationFooter({required this.error, required this.onRetry});
+
+  final Object? error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    if (error == null) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 16),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            localizedApiError(context, error!),
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh),
+            label: Text(context.l10n.retry),
+          ),
+        ],
+      ),
+    );
   }
 }
 

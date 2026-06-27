@@ -27,22 +27,38 @@ class ApiService {
     const ['categories', 'data.categories', 'data'],
   ).map(Category.fromJson).toList();
   Future<List<Product>> products({String? categoryId, String? search}) async =>
-      extractList(
-        await get(
-          'products',
-          query: {'categoryId': categoryId, 'search': search},
-        ),
-        const ['products', 'data.products', 'data'],
-      ).map(Product.fromJson).toList();
+      (await pagedProducts(categoryId: categoryId, search: search)).items;
+  Future<PagedProducts> pagedProducts({
+    String? categoryId,
+    String? search,
+    int page = 1,
+    int limit = 10,
+  }) async {
+    final response = await get(
+      'products',
+      query: {
+        'categoryId': categoryId,
+        'search': search,
+        'page': page,
+        'limit': limit,
+      },
+    );
+    final items = extractList(
+      response,
+      const ['products', 'data.products', 'data'],
+    ).map(Product.fromJson).toList();
+    final pagination = _extractPagination(response);
+    return PagedProducts(
+      items: items,
+      page: _intValue(pagination['page'], page),
+      totalPages: _intValue(pagination['totalPages'], page),
+      hasNextPage: pagination['hasNextPage'] == true,
+    );
+  }
   Future<List<Product>> searchProducts(String query) async => extractList(
     await get('products/search', query: {'q': query}),
     const ['products', 'data.products', 'data'],
   ).map(Product.fromJson).toList();
-  Future<List<Json>> users() async => extractList(await get('users'), const [
-    'users',
-    'data.users',
-    'data',
-  ]).map((e) => Map<String, dynamic>.from(e as Map)).toList();
   Future<List<Json>> sellings([Map<String, dynamic>? filters]) async =>
       extractList(await get('sellings', query: filters), const [
         'sellings',
@@ -72,6 +88,34 @@ class ApiService {
       ),
     );
   }
+
+  Json _extractPagination(dynamic response) {
+    if (response is! Map) return <String, dynamic>{};
+    final direct = response['pagination'];
+    if (direct is Map) return Map<String, dynamic>.from(direct);
+    final data = response['data'];
+    if (data is Map && data['pagination'] is Map) {
+      return Map<String, dynamic>.from(data['pagination'] as Map);
+    }
+    return <String, dynamic>{};
+  }
+
+  int _intValue(dynamic value, int fallback) =>
+      num.tryParse('$value')?.toInt() ?? fallback;
+}
+
+class PagedProducts {
+  const PagedProducts({
+    required this.items,
+    required this.page,
+    required this.totalPages,
+    required this.hasNextPage,
+  });
+
+  final List<Product> items;
+  final int page;
+  final int totalPages;
+  final bool hasNextPage;
 }
 
 String apiError(Object error) {

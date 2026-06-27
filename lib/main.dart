@@ -9,8 +9,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final preferences = await SharedPreferences.getInstance();
   final initialSettings = AppSettings(
-    darkMode: preferences.getBool('dark_mode') ?? false,
-    language: preferences.getString('language') ?? 'en',
+    darkMode: preferences.getBool('dark_mode') ?? true,
+    language: preferences.getString('language') ?? 'ar',
   );
   runApp(
     ProviderScope(

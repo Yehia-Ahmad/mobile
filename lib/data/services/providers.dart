@@ -14,9 +14,6 @@ final categoriesProvider = FutureProvider<List<Category>>(
 final customersProvider = FutureProvider.family<List<Customer>, String>(
   (ref, search) => ref.watch(apiServiceProvider).customers(search: search),
 );
-final usersProvider = FutureProvider<List<Json>>(
-  (ref) => ref.watch(apiServiceProvider).users(),
-);
 final websiteImagesProvider = FutureProvider<List<WebsiteImageModel>>(
   (ref) => ref.watch(apiServiceProvider).websiteImages(),
 );

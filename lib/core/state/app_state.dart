@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AppSettings {
-  const AppSettings({this.darkMode = false, this.language = 'en'});
+  const AppSettings({this.darkMode = true, this.language = 'ar'});
   final bool darkMode;
   final String language;
 
