@@ -1,8 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:image_picker/image_picker.dart';
 
+import '../../core/config/environment.dart';
 import '../../data/models/models.dart';
-import '../../data/services/api_service.dart';
 import '../../data/services/providers.dart';
 import '../../shared/widgets/app_shell.dart';
 import '../../shared/widgets/common_widgets.dart';
@@ -34,16 +38,16 @@ class EcommerceSettingsScreen extends StatelessWidget {
     length: 4,
     initialIndex: initialTab,
     child: AppShell(
-      title: 'E-commerce settings',
+      title: context.l10n.ecommerceSettings,
       child: Column(
         children: [
-          const TabBar(
+          TabBar(
             isScrollable: true,
             tabs: [
-              Tab(text: 'Categories'),
-              Tab(text: 'General'),
-              Tab(text: 'Shipping'),
-              Tab(text: 'Home page'),
+              Tab(text: context.l10n.categoriesTab),
+              Tab(text: context.l10n.generalTab),
+              Tab(text: context.l10n.shippingTab),
+              Tab(text: context.l10n.homePageTab),
             ],
           ),
           const SizedBox(height: 14),
@@ -74,7 +78,7 @@ class _CategoriesTab extends ConsumerWidget {
         onRetry: () => ref.invalidate(ecommerceCategoriesProvider),
       ),
       data: (items) => items.isEmpty
-          ? const EmptyState('No categories available')
+          ? EmptyState(context.l10n.noCategoriesAvailable)
           : ListView.builder(
               itemCount: items.length,
               itemBuilder: (_, i) {
@@ -97,7 +101,11 @@ class _CategoriesTab extends ConsumerWidget {
                     title: Text(
                       '${category['name'] ?? setting['categoryName'] ?? ''}',
                     ),
-                    subtitle: Text(shown ? 'Visible on website' : 'Hidden'),
+                    subtitle: Text(
+                      shown
+                          ? context.l10n.visibleOnWebsite
+                          : context.l10n.hidden,
+                    ),
                     children: [
                       Padding(
                         padding: const EdgeInsets.all(16),
@@ -107,13 +115,15 @@ class _CategoriesTab extends ConsumerWidget {
                               onPressed: () =>
                                   _save(context, ref, id, setting, !shown),
                               child: Text(
-                                shown ? 'Hide from website' : 'Show on website',
+                                shown
+                                    ? context.l10n.hideFromWebsite
+                                    : context.l10n.showOnWebsite,
                               ),
                             ),
                             const SizedBox(width: 10),
                             OutlinedButton(
                               onPressed: () => _reset(context, ref, id),
-                              child: const Text('Reset settings'),
+                              child: Text(context.l10n.resetSettings),
                             ),
                           ],
                         ),
@@ -143,7 +153,9 @@ class _CategoriesTab extends ConsumerWidget {
       });
       ref.invalidate(ecommerceCategoriesProvider);
     } catch (e) {
-      if (context.mounted) showMessage(context, apiError(e), error: true);
+      if (context.mounted) {
+        showMessage(context, localizedApiError(context, e), error: true);
+      }
     }
   }
 
@@ -152,7 +164,9 @@ class _CategoriesTab extends ConsumerWidget {
       await ref.read(apiServiceProvider).delete('ecommerce-settings/$id');
       ref.invalidate(ecommerceCategoriesProvider);
     } catch (e) {
-      if (context.mounted) showMessage(context, apiError(e), error: true);
+      if (context.mounted) {
+        showMessage(context, localizedApiError(context, e), error: true);
+      }
     }
   }
 }
@@ -191,10 +205,40 @@ class _GeneralTabState extends ConsumerState<_GeneralTab> {
                 key: key,
                 child: Column(
                   children: [
-                    TextFormField(
-                      controller: logo,
-                      decoration: const InputDecoration(
-                        labelText: 'Main logo (URL or base64)',
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        context.l10n.mainLogo,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      width: double.infinity,
+                      height: 180,
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surfaceContainer,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
+                      ),
+                      child: logo.text.isEmpty
+                          ? const Icon(Icons.image_outlined, size: 56)
+                          : _MainLogoPreview(logo.text),
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: _pickLogo,
+                        icon: const Icon(Icons.upload),
+                        label: Text(
+                          logo.text.isEmpty
+                              ? context.l10n.chooseImage
+                              : context.l10n.imageSelected,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -203,18 +247,18 @@ class _GeneralTabState extends ConsumerState<_GeneralTab> {
                       validator: (v) =>
                           RegExp(r'^#[0-9A-Fa-f]{6}$').hasMatch(v ?? '')
                           ? null
-                          : 'Use a six-digit hex color',
-                      decoration: const InputDecoration(
-                        labelText: 'Main color',
+                          : context.l10n.sixDigitHexColor,
+                      decoration: InputDecoration(
+                        labelText: context.l10n.mainColor,
                       ),
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: minimum,
-                      validator: nonNegative,
+                      validator: (value) => nonNegative(context, value),
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Free shipping minimum amount',
+                      decoration: InputDecoration(
+                        labelText: context.l10n.freeShippingMinimum,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -223,16 +267,18 @@ class _GeneralTabState extends ConsumerState<_GeneralTab> {
                       validator: (v) =>
                           RegExp(r'^[A-Za-z]{3}$').hasMatch(v ?? '')
                           ? null
-                          : 'Use a three-letter currency code',
+                          : context.l10n.threeLetterCurrency,
                       maxLength: 3,
-                      decoration: const InputDecoration(labelText: 'Currency'),
+                      decoration: InputDecoration(
+                        labelText: context.l10n.currency,
+                      ),
                     ),
                     const SizedBox(height: 10),
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
                         onPressed: _save,
-                        child: const Text('Save general settings'),
+                        child: Text(context.l10n.saveGeneralSettings),
                       ),
                     ),
                   ],
@@ -245,6 +291,22 @@ class _GeneralTabState extends ConsumerState<_GeneralTab> {
     );
   }
 
+  Future<void> _pickLogo() async {
+    final image = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 85,
+    );
+    if (image == null) return;
+
+    final bytes = await image.readAsBytes();
+    final extension = image.name.split('.').last.toLowerCase();
+    final mimeSubtype = extension == 'jpg' ? 'jpeg' : extension;
+    if (!mounted) return;
+    setState(() {
+      logo.text = 'data:image/$mimeSubtype;base64,${base64Encode(bytes)}';
+    });
+  }
+
   Future<void> _save() async {
     if (!key.currentState!.validate()) return;
     try {
@@ -255,10 +317,59 @@ class _GeneralTabState extends ConsumerState<_GeneralTab> {
         'currency': currency.text.toUpperCase(),
       });
       ref.invalidate(generalSettingsProvider);
-      if (mounted) showMessage(context, 'General settings saved');
+      if (mounted) showMessage(context, context.l10n.generalSettingsSaved);
     } catch (e) {
-      if (mounted) showMessage(context, apiError(e), error: true);
+      if (mounted) {
+        showMessage(context, localizedApiError(context, e), error: true);
+      }
     }
+  }
+}
+
+class _MainLogoPreview extends StatelessWidget {
+  const _MainLogoPreview(this.source);
+
+  final String source;
+
+  @override
+  Widget build(BuildContext context) {
+    if (source.startsWith('data:') && source.contains(',')) {
+      try {
+        final metadata = source.substring(0, source.indexOf(','));
+        final bytes = base64Decode(source.split(',').last);
+        if (metadata.contains('image/svg+xml')) {
+          return SvgPicture.memory(bytes, fit: BoxFit.contain);
+        }
+        return Image.memory(
+          bytes,
+          fit: BoxFit.contain,
+          errorBuilder: (_, _, _) => const Icon(Icons.broken_image, size: 56),
+        );
+      } catch (_) {
+        return const Icon(Icons.broken_image, size: 56);
+      }
+    }
+
+    final resolvedSource = source.startsWith('http')
+        ? source
+        : Uri.parse(Environment.apiBaseUrl).resolve(source).toString();
+    if (Uri.tryParse(resolvedSource)?.hasScheme == true) {
+      if (Uri.parse(resolvedSource).path.toLowerCase().endsWith('.svg')) {
+        return SvgPicture.network(
+          resolvedSource,
+          fit: BoxFit.contain,
+          placeholderBuilder: (_) =>
+              const Center(child: CircularProgressIndicator()),
+        );
+      }
+      return Image.network(
+        resolvedSource,
+        fit: BoxFit.contain,
+        errorBuilder: (_, _, _) => const Icon(Icons.broken_image, size: 56),
+      );
+    }
+
+    return const Icon(Icons.broken_image, size: 56);
   }
 }
 
@@ -296,7 +407,7 @@ class _ShippingTabState extends ConsumerState<_ShippingTab> {
               children: [
                 Expanded(
                   child: Text(
-                    'Government shipping fees',
+                    context.l10n.governmentShippingFees,
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
@@ -308,7 +419,7 @@ class _ShippingTabState extends ConsumerState<_ShippingTab> {
                     )),
                   ),
                   icon: const Icon(Icons.add),
-                  label: const Text('Add'),
+                  label: Text(context.l10n.add),
                 ),
               ],
             ),
@@ -322,8 +433,8 @@ class _ShippingTabState extends ConsumerState<_ShippingTab> {
                       Expanded(
                         child: TextField(
                           controller: row.$1,
-                          decoration: const InputDecoration(
-                            labelText: 'Government',
+                          decoration: InputDecoration(
+                            labelText: context.l10n.government,
                           ),
                         ),
                       ),
@@ -332,8 +443,8 @@ class _ShippingTabState extends ConsumerState<_ShippingTab> {
                         child: TextField(
                           controller: row.$2,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'Shipping fees',
+                          decoration: InputDecoration(
+                            labelText: context.l10n.shippingFees,
                           ),
                         ),
                       ),
@@ -348,7 +459,7 @@ class _ShippingTabState extends ConsumerState<_ShippingTab> {
             const SizedBox(height: 10),
             ElevatedButton(
               onPressed: _save,
-              child: const Text('Save shipping fees'),
+              child: Text(context.l10n.saveShippingFees),
             ),
           ],
         );
@@ -360,7 +471,7 @@ class _ShippingTabState extends ConsumerState<_ShippingTab> {
     if (rows.any(
       (r) => r.$1.text.trim().isEmpty || (num.tryParse(r.$2.text) ?? -1) < 0,
     )) {
-      showMessage(context, 'Complete all shipping rows', error: true);
+      showMessage(context, context.l10n.completeShippingRows, error: true);
       return;
     }
     try {
@@ -378,9 +489,11 @@ class _ShippingTabState extends ConsumerState<_ShippingTab> {
         },
       );
       ref.invalidate(shippingSettingsProvider);
-      if (mounted) showMessage(context, 'Shipping fees saved');
+      if (mounted) showMessage(context, context.l10n.shippingFeesSaved);
     } catch (e) {
-      if (mounted) showMessage(context, apiError(e), error: true);
+      if (mounted) {
+        showMessage(context, localizedApiError(context, e), error: true);
+      }
     }
   }
 }
@@ -402,9 +515,7 @@ class _HomePageTabState extends ConsumerState<_HomePageTab> {
           ErrorState(e, onRetry: () => ref.invalidate(categoriesProvider)),
       data: (items) => ListView(
         children: [
-          const Text(
-            'Choose categories displayed on the storefront home page.',
-          ),
+          Text(context.l10n.homePageCategoriesHelp),
           const SizedBox(height: 10),
           for (final item in items)
             CheckboxListTile(
@@ -426,15 +537,19 @@ class _HomePageTabState extends ConsumerState<_HomePageTab> {
                   {'categoryIds': selected.toList()},
                 );
                 if (context.mounted) {
-                  showMessage(context, 'Home page categories saved');
+                  showMessage(context, context.l10n.homePageCategoriesSaved);
                 }
               } catch (e) {
                 if (context.mounted) {
-                  showMessage(context, apiError(e), error: true);
+                  showMessage(
+                    context,
+                    localizedApiError(context, e),
+                    error: true,
+                  );
                 }
               }
             },
-            child: const Text('Save home page categories'),
+            child: Text(context.l10n.saveHomePageCategories),
           ),
         ],
       ),

@@ -3,39 +3,40 @@ import 'package:go_router/go_router.dart';
 
 import '../../shared/theme/app_theme.dart';
 import '../../shared/widgets/app_shell.dart';
+import '../../shared/widgets/common_widgets.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
   @override
   Widget build(BuildContext context) {
-    const cards = [
+    final cards = [
       (
-        'Inventory',
-        'Browse categories and manage stock.',
+        context.l10n.inventory,
+        context.l10n.inventoryDescription,
         '/categories',
         Icons.inventory_2_outlined,
       ),
       (
-        'Products',
-        'Sell products and inspect invoice history.',
+        context.l10n.products,
+        context.l10n.productsDescription,
         '/selling',
         Icons.shopping_cart_outlined,
       ),
       (
-        'Customers',
-        'Manage customers and their credit history.',
+        context.l10n.customers,
+        context.l10n.customersDescription,
         '/customers',
         Icons.people_outline,
       ),
       (
-        'E-commerce settings',
-        'Configure storefront, shipping and images.',
+        context.l10n.ecommerceSettings,
+        context.l10n.ecommerceDescription,
         '/ecommerce-settings',
         Icons.storefront_outlined,
       ),
     ];
     return AppShell(
-      title: 'KAPOMATIC',
+      title: context.l10n.brandName,
       child: SingleChildScrollView(
         child: Center(
           child: ConstrainedBox(
@@ -47,16 +48,16 @@ class HomeScreen extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Image.asset('assets/images/kapo.jpeg', height: 180),
-                    const Text(
-                      'KAPOMATIC',
-                      style: TextStyle(
+                    Text(
+                      context.l10n.brandName,
+                      style: const TextStyle(
                         fontFamily: 'Azonix',
                         fontSize: 28,
                         color: AppColors.darkOrange,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text('Inventory and sales management system'),
+                    Text(context.l10n.homeSubtitle),
                     const SizedBox(height: 28),
                     LayoutBuilder(
                       builder: (context, constraints) {

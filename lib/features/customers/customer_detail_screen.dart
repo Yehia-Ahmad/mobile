@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models/models.dart';
-import '../../data/services/api_service.dart';
 import '../../data/services/providers.dart';
 import '../../shared/widgets/app_shell.dart';
 import '../../shared/widgets/common_widgets.dart';
@@ -20,7 +19,7 @@ class CustomerDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final data = ref.watch(customerDetailProvider(id));
     return AppShell(
-      title: customer?.name ?? 'Customer details',
+      title: customer?.name ?? context.l10n.customerDetails,
       child: data.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ErrorState(
@@ -39,10 +38,10 @@ class CustomerDetailScreen extends ConsumerWidget {
                 runSpacing: 12,
                 children: [
                   for (final item in [
-                    ('Total credit', summary['totalCredit']),
-                    ('Paid', summary['paidAmount']),
-                    ('Remaining', summary['remainingAmount']),
-                    ('Open invoices', summary['openInvoices']),
+                    (context.l10n.totalCredit, summary['totalCredit']),
+                    (context.l10n.paid, summary['paidAmount']),
+                    (context.l10n.remaining, summary['remainingAmount']),
+                    (context.l10n.openInvoices, summary['openInvoices']),
                   ])
                     SizedBox(
                       width: 190,
@@ -64,12 +63,12 @@ class CustomerDetailScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 18),
               Text(
-                'Credit history',
+                context.l10n.creditHistory,
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 10),
               if (history.isEmpty)
-                const EmptyState('No credit invoices')
+                EmptyState(context.l10n.noCreditInvoices)
               else
                 for (final raw in history)
                   _InvoiceCard(
@@ -91,9 +90,13 @@ class _InvoiceCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => Card(
     child: ExpansionTile(
-      title: Text('Invoice ${invoice['invoiceId'] ?? invoice['_id'] ?? ''}'),
+      title: Text(
+        context.l10n.invoiceNumber(
+          '${invoice['invoiceId'] ?? invoice['_id'] ?? ''}',
+        ),
+      ),
       subtitle: Text(
-        '${invoice['sellingDate'] ?? ''} • ${invoice['status'] ?? 'pending'}',
+        '${invoice['sellingDate'] ?? ''} • ${_statusLabel(context, '${invoice['status'] ?? 'pending'}')}',
       ),
       trailing: Text('${invoice['remainingAmount'] ?? 0}'),
       children: [
@@ -104,13 +107,13 @@ class _InvoiceCard extends ConsumerWidget {
               ElevatedButton.icon(
                 onPressed: () => _payment(context, ref),
                 icon: const Icon(Icons.payments_outlined),
-                label: const Text('Record payment'),
+                label: Text(context.l10n.recordPayment),
               ),
               const SizedBox(width: 10),
               OutlinedButton.icon(
                 onPressed: () => _refund(context, ref),
                 icon: const Icon(Icons.undo),
-                label: const Text('Refund'),
+                label: Text(context.l10n.refund),
               ),
             ],
           ),
@@ -118,32 +121,39 @@ class _InvoiceCard extends ConsumerWidget {
       ],
     ),
   );
+
+  String _statusLabel(BuildContext context, String status) => switch (status) {
+    'pending' => context.l10n.pending,
+    'partially_paid' => context.l10n.partiallyPaid,
+    'paid' => context.l10n.paid,
+    _ => status,
+  };
   Future<void> _payment(BuildContext context, WidgetRef ref) async {
     final amount = TextEditingController();
     final key = GlobalKey<FormState>();
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Record payment'),
+        title: Text(context.l10n.recordPayment),
         content: Form(
           key: key,
           child: TextFormField(
             controller: amount,
             keyboardType: TextInputType.number,
-            validator: positive,
-            decoration: const InputDecoration(labelText: 'Amount'),
+            validator: (value) => positive(context, value),
+            decoration: InputDecoration(labelText: context.l10n.amount),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
           ElevatedButton(
             onPressed: () {
               if (key.currentState!.validate()) Navigator.pop(context, true);
             },
-            child: const Text('Save'),
+            child: Text(context.l10n.save),
           ),
         ],
       ),
@@ -158,7 +168,9 @@ class _InvoiceCard extends ConsumerWidget {
           });
       ref.invalidate(customerDetailProvider(customerId));
     } catch (e) {
-      if (context.mounted) showMessage(context, apiError(e), error: true);
+      if (context.mounted) {
+        showMessage(context, localizedApiError(context, e), error: true);
+      }
     }
   }
 
@@ -181,9 +193,11 @@ class _InvoiceCard extends ConsumerWidget {
         },
       );
       ref.invalidate(customerDetailProvider(customerId));
-      if (context.mounted) showMessage(context, 'Refund recorded');
+      if (context.mounted) showMessage(context, context.l10n.refundRecorded);
     } catch (e) {
-      if (context.mounted) showMessage(context, apiError(e), error: true);
+      if (context.mounted) {
+        showMessage(context, localizedApiError(context, e), error: true);
+      }
     }
   }
 }

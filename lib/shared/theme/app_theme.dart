@@ -12,10 +12,10 @@ abstract final class AppColors {
 }
 
 abstract final class AppTheme {
-  static ThemeData get light => _theme(Brightness.light);
-  static ThemeData get dark => _theme(Brightness.dark);
+  static ThemeData light(String language) => _theme(Brightness.light, language);
+  static ThemeData dark(String language) => _theme(Brightness.dark, language);
 
-  static ThemeData _theme(Brightness brightness) {
+  static ThemeData _theme(Brightness brightness, String language) {
     final dark = brightness == Brightness.dark;
     final scheme = ColorScheme.fromSeed(
       seedColor: AppColors.orange,
@@ -31,7 +31,7 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: dark
           ? AppColors.darkBackground
           : AppColors.lightBackground,
-      fontFamily: 'RobotoLocal',
+      fontFamily: language == 'ar' ? 'NotoSansArabic' : 'RobotoLocal',
       appBarTheme: AppBarTheme(
         backgroundColor: dark ? AppColors.darkNav : Colors.white,
         surfaceTintColor: Colors.transparent,

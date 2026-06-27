@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../data/services/api_service.dart';
 import '../../data/services/providers.dart';
 import '../../shared/widgets/app_shell.dart';
 import '../../shared/widgets/common_widgets.dart';
@@ -13,7 +12,7 @@ class CategoriesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final categories = ref.watch(categoriesProvider);
     return AppShell(
-      title: 'Inventory',
+      title: context.l10n.inventory,
       actions: [
         IconButton(
           onPressed: () => _edit(context, ref),
@@ -25,7 +24,7 @@ class CategoriesScreen extends ConsumerWidget {
         error: (e, _) =>
             ErrorState(e, onRetry: () => ref.invalidate(categoriesProvider)),
         data: (items) => items.isEmpty
-            ? const EmptyState('No categories found')
+            ? EmptyState(context.l10n.noCategoriesFound)
             : GridView.builder(
                 gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                   maxCrossAxisExtent: 320,
@@ -52,7 +51,9 @@ class CategoriesScreen extends ConsumerWidget {
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                           Text(
-                            '${items[i].specifications.length} specifications',
+                            context.l10n.specificationCount(
+                              items[i].specifications.length,
+                            ),
                           ),
                         ],
                       ),
@@ -70,25 +71,25 @@ class CategoriesScreen extends ConsumerWidget {
     final save = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Add category'),
+        title: Text(context.l10n.addCategory),
         content: Form(
           key: key,
           child: TextFormField(
             controller: name,
-            decoration: const InputDecoration(labelText: 'Name'),
-            validator: requiredText,
+            decoration: InputDecoration(labelText: context.l10n.name),
+            validator: (value) => requiredText(context, value),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
           ElevatedButton(
             onPressed: () {
               if (key.currentState!.validate()) Navigator.pop(context, true);
             },
-            child: const Text('Save'),
+            child: Text(context.l10n.save),
           ),
         ],
       ),
@@ -101,7 +102,9 @@ class CategoriesScreen extends ConsumerWidget {
       });
       ref.invalidate(categoriesProvider);
     } catch (e) {
-      if (context.mounted) showMessage(context, apiError(e), error: true);
+      if (context.mounted) {
+        showMessage(context, localizedApiError(context, e), error: true);
+      }
     }
   }
 }

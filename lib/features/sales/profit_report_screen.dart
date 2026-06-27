@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../data/models/models.dart';
-import '../../data/services/api_service.dart';
 import '../../data/services/providers.dart';
 import '../../shared/widgets/app_shell.dart';
 import '../../shared/widgets/common_widgets.dart';
@@ -39,14 +39,14 @@ class _ProfitReportScreenState extends ConsumerState<ProfitReportScreen> {
     final report = ref.watch(profitReportProvider);
     final bar = ref.watch(profitBarProvider(year));
     return AppShell(
-      title: 'Product profit report',
+      title: context.l10n.productProfitReport,
       child: ListView(
         children: [
           Row(
             children: [
               Expanded(
                 child: Text(
-                  'Annual profit',
+                  context.l10n.annualProfit,
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
               ),
@@ -67,11 +67,14 @@ class _ProfitReportScreenState extends ConsumerState<ProfitReportScreen> {
           const SizedBox(height: 12),
           bar.when(
             loading: () => const LinearProgressIndicator(),
-            error: (error, _) => Text(apiError(error)),
+            error: (error, _) => Text(localizedApiError(context, error)),
             data: _profitChart,
           ),
           const SizedBox(height: 18),
-          Text('Products', style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            context.l10n.products,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           const SizedBox(height: 8),
           report.when(
             loading: () => const Center(child: CircularProgressIndicator()),
@@ -80,7 +83,7 @@ class _ProfitReportScreenState extends ConsumerState<ProfitReportScreen> {
               onRetry: () => ref.invalidate(profitReportProvider),
             ),
             data: (rows) => rows.isEmpty
-                ? const EmptyState('No profit data')
+                ? EmptyState(context.l10n.noProfitData)
                 : Column(children: [for (final row in rows) _reportRow(row)]),
           ),
         ],
@@ -118,7 +121,14 @@ class _ProfitReportScreenState extends ConsumerState<ProfitReportScreen> {
                             color: Theme.of(context).colorScheme.primary,
                           ),
                           Text(
-                            '${month['label'] ?? month['month']}',
+                            DateFormat.MMM(
+                              Localizations.localeOf(context).languageCode,
+                            ).format(
+                              DateTime(
+                                2024,
+                                (month['month'] as num?)?.toInt() ?? 1,
+                              ),
+                            ),
                             style: const TextStyle(fontSize: 9),
                           ),
                         ],

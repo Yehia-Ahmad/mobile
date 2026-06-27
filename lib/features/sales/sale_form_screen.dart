@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/models/models.dart';
-import '../../data/services/api_service.dart';
 import '../../data/services/providers.dart';
 import '../../shared/widgets/app_shell.dart';
 import '../../shared/widgets/common_widgets.dart';
@@ -39,7 +38,7 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
       (double.tryParse(shipping.text) ?? 0);
   @override
   Widget build(BuildContext context) => AppShell(
-    title: widget.credit ? 'Credit sale' : 'New sale',
+    title: widget.credit ? context.l10n.creditSale : context.l10n.newSale,
     child: Form(
       key: key,
       child: ListView(
@@ -58,9 +57,9 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
                       width: width,
                       child: TextFormField(
                         controller: customerName,
-                        validator: requiredText,
-                        decoration: const InputDecoration(
-                          labelText: 'Customer name',
+                        validator: (value) => requiredText(context, value),
+                        decoration: InputDecoration(
+                          labelText: context.l10n.customerName,
                         ),
                       ),
                     ),
@@ -68,10 +67,12 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
                       width: width,
                       child: TextFormField(
                         controller: customerPhone,
-                        validator: widget.credit ? requiredText : null,
+                        validator: widget.credit
+                            ? (value) => requiredText(context, value)
+                            : null,
                         keyboardType: TextInputType.phone,
-                        decoration: const InputDecoration(
-                          labelText: 'Customer phone',
+                        decoration: InputDecoration(
+                          labelText: context.l10n.customerPhone,
                         ),
                       ),
                     ),
@@ -82,8 +83,8 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
                           'yyyy-MM-dd',
                         ).format(DateTime.now()),
                         readOnly: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Selling date',
+                        decoration: InputDecoration(
+                          labelText: context.l10n.sellingDate,
                         ),
                       ),
                     ),
@@ -97,20 +98,20 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
             children: [
               Expanded(
                 child: Text(
-                  'Invoice items',
+                  context.l10n.invoiceItems,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),
               ElevatedButton.icon(
                 onPressed: _addProduct,
                 icon: const Icon(Icons.add),
-                label: const Text('Add product'),
+                label: Text(context.l10n.addProduct),
               ),
             ],
           ),
           const SizedBox(height: 8),
           if (lines.isEmpty)
-            const SectionCard(child: EmptyState('Add at least one product'))
+            SectionCard(child: EmptyState(context.l10n.addAtLeastOneProduct))
           else
             ...lines.asMap().entries.map((entry) {
               final i = entry.key;
@@ -133,8 +134,10 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
                         child: TextFormField(
                           initialValue: '${line.price}',
                           keyboardType: TextInputType.number,
-                          validator: positive,
-                          decoration: const InputDecoration(labelText: 'Price'),
+                          validator: (value) => positive(context, value),
+                          decoration: InputDecoration(
+                            labelText: context.l10n.price,
+                          ),
                           onChanged: (v) => setState(
                             () => line.price = double.tryParse(v) ?? 0,
                           ),
@@ -146,8 +149,10 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
                         child: TextFormField(
                           initialValue: '${line.quantity}',
                           keyboardType: TextInputType.number,
-                          validator: positive,
-                          decoration: const InputDecoration(labelText: 'Qty'),
+                          validator: (value) => positive(context, value),
+                          decoration: InputDecoration(
+                            labelText: context.l10n.quantity,
+                          ),
                           onChanged: (v) => setState(
                             () => line.quantity = int.tryParse(v) ?? 0,
                           ),
@@ -177,9 +182,9 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
                       child: TextFormField(
                         controller: discount,
                         keyboardType: TextInputType.number,
-                        validator: nonNegative,
-                        decoration: const InputDecoration(
-                          labelText: 'Discount amount',
+                        validator: (value) => nonNegative(context, value),
+                        decoration: InputDecoration(
+                          labelText: context.l10n.discountAmount,
                         ),
                         onChanged: (_) => setState(() {}),
                       ),
@@ -189,9 +194,9 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
                       child: TextFormField(
                         controller: shipping,
                         keyboardType: TextInputType.number,
-                        validator: nonNegative,
-                        decoration: const InputDecoration(
-                          labelText: 'Shipping fees',
+                        validator: (value) => nonNegative(context, value),
+                        decoration: InputDecoration(
+                          labelText: context.l10n.shippingFees,
                         ),
                         onChanged: (_) => setState(() {}),
                       ),
@@ -202,9 +207,9 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
                         child: TextFormField(
                           controller: downPayment,
                           keyboardType: TextInputType.number,
-                          validator: nonNegative,
-                          decoration: const InputDecoration(
-                            labelText: 'Down payment',
+                          validator: (value) => nonNegative(context, value),
+                          decoration: InputDecoration(
+                            labelText: context.l10n.downPayment,
                           ),
                         ),
                       ),
@@ -212,8 +217,8 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
                   ],
                 ),
                 const SizedBox(height: 18),
-                _amount('Subtotal', subtotal),
-                _amount('Invoice total', total, prominent: true),
+                _amount(context.l10n.subtotal, subtotal),
+                _amount(context.l10n.invoiceTotal, total, prominent: true),
                 const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
@@ -226,7 +231,9 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
                           )
                         : const Icon(Icons.check),
                     label: Text(
-                      widget.credit ? 'Create credit sale' : 'Complete sale',
+                      widget.credit
+                          ? context.l10n.createCreditSale
+                          : context.l10n.completeSale,
                     ),
                   ),
                 ),
@@ -265,7 +272,7 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (_, update) => AlertDialog(
-          title: const Text('Search product'),
+          title: Text(dialogContext.l10n.searchProduct),
           content: SizedBox(
             width: 560,
             height: 420,
@@ -274,9 +281,9 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
                 TextField(
                   controller: query,
                   autofocus: true,
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search),
-                    hintText: 'Name, code or QR',
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search),
+                    hintText: dialogContext.l10n.productSearchHint,
                   ),
                   onSubmitted: (value) async {
                     try {
@@ -286,7 +293,11 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
                       update(() {});
                     } catch (e) {
                       if (dialogContext.mounted) {
-                        showMessage(dialogContext, apiError(e), error: true);
+                        showMessage(
+                          dialogContext,
+                          localizedApiError(dialogContext, e),
+                          error: true,
+                        );
                       }
                     }
                   },
@@ -294,13 +305,16 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
                 const SizedBox(height: 12),
                 Expanded(
                   child: results.isEmpty
-                      ? const EmptyState('Enter a search term')
+                      ? EmptyState(dialogContext.l10n.enterSearchTerm)
                       : ListView.builder(
                           itemCount: results.length,
                           itemBuilder: (_, i) => ListTile(
                             title: Text(results[i].name),
                             subtitle: Text(
-                              'Stock ${results[i].inventoryCount} • Retail ${results[i].retailPrice}',
+                              dialogContext.l10n.stockRetail(
+                                results[i].inventoryCount,
+                                '${results[i].retailPrice}',
+                              ),
                             ),
                             onTap: () =>
                                 Navigator.pop(dialogContext, results[i]),
@@ -313,7 +327,7 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
+              child: Text(dialogContext.l10n.cancel),
             ),
           ],
         ),
@@ -333,7 +347,11 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
 
   Future<void> _submit() async {
     if (!key.currentState!.validate() || lines.isEmpty) {
-      showMessage(context, 'Complete the required invoice fields', error: true);
+      showMessage(
+        context,
+        context.l10n.completeRequiredInvoiceFields,
+        error: true,
+      );
       return;
     }
     setState(() => saving = true);
@@ -362,7 +380,9 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
       if (mounted) {
         showMessage(
           context,
-          widget.credit ? 'Credit sale created' : 'Sale completed',
+          widget.credit
+              ? context.l10n.creditSaleCreated
+              : context.l10n.saleCompleted,
         );
         setState(() {
           lines.clear();
@@ -371,7 +391,9 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
         });
       }
     } catch (e) {
-      if (mounted) showMessage(context, apiError(e), error: true);
+      if (mounted) {
+        showMessage(context, localizedApiError(context, e), error: true);
+      }
     } finally {
       if (mounted) setState(() => saving = false);
     }

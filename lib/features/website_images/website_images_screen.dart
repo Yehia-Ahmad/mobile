@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../data/models/models.dart';
-import '../../data/services/api_service.dart';
 import '../../data/services/providers.dart';
 import '../../shared/widgets/app_shell.dart';
 import '../../shared/widgets/common_widgets.dart';
@@ -17,7 +16,7 @@ class WebsiteImagesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final images = ref.watch(websiteImagesProvider);
     return AppShell(
-      title: 'Website images',
+      title: context.l10n.websiteImages,
       actions: [
         IconButton(
           onPressed: () => _form(context, ref),
@@ -29,7 +28,7 @@ class WebsiteImagesScreen extends ConsumerWidget {
         error: (e, _) =>
             ErrorState(e, onRetry: () => ref.invalidate(websiteImagesProvider)),
         data: (items) => items.isEmpty
-            ? const EmptyState('No website images')
+            ? EmptyState(context.l10n.noWebsiteImages)
             : GridView.builder(
                 gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                   maxCrossAxisExtent: 360,
@@ -66,7 +65,7 @@ class WebsiteImagesScreen extends ConsumerWidget {
                                       ).textTheme.titleMedium,
                                     ),
                                     Text(
-                                      '${item.targetType} • ${item.isActive ? 'Active' : 'Inactive'}',
+                                      '${_targetLabel(context, item.targetType)} • ${item.isActive ? context.l10n.active : context.l10n.inactive}',
                                     ),
                                   ],
                                 ),
@@ -78,14 +77,14 @@ class WebsiteImagesScreen extends ConsumerWidget {
                                     _delete(context, ref, item);
                                   }
                                 },
-                                itemBuilder: (_) => const [
+                                itemBuilder: (_) => [
                                   PopupMenuItem(
                                     value: 'edit',
-                                    child: Text('Edit'),
+                                    child: Text(context.l10n.edit),
                                   ),
                                   PopupMenuItem(
                                     value: 'delete',
-                                    child: Text('Delete'),
+                                    child: Text(context.l10n.delete),
                                   ),
                                 ],
                               ),
@@ -117,7 +116,9 @@ class WebsiteImagesScreen extends ConsumerWidget {
       builder: (context) => StatefulBuilder(
         builder: (_, update) => AlertDialog(
           title: Text(
-            item == null ? 'Add website image' : 'Edit website image',
+            item == null
+                ? context.l10n.addWebsiteImage
+                : context.l10n.editWebsiteImage,
           ),
           content: SizedBox(
             width: 480,
@@ -129,33 +130,38 @@ class WebsiteImagesScreen extends ConsumerWidget {
                     TextFormField(
                       controller: title,
                       validator: (v) {
-                        final required = requiredText(v);
+                        final required = requiredText(context, v);
                         if (required != null) return required;
                         return v!.length > 150
-                            ? 'Maximum 150 characters'
+                            ? context.l10n.maximumCharacters(150)
                             : null;
                       },
-                      decoration: const InputDecoration(labelText: 'Title'),
+                      decoration: InputDecoration(
+                        labelText: context.l10n.title,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
                       initialValue: type,
-                      decoration: const InputDecoration(
-                        labelText: 'Target type',
+                      decoration: InputDecoration(
+                        labelText: context.l10n.targetType,
                       ),
-                      items: const [
+                      items: [
                         DropdownMenuItem(
                           value: 'category',
-                          child: Text('Category'),
+                          child: Text(context.l10n.category),
                         ),
                         DropdownMenuItem(
                           value: 'product',
-                          child: Text('Product'),
+                          child: Text(context.l10n.product),
                         ),
-                        DropdownMenuItem(value: 'both', child: Text('Both')),
+                        DropdownMenuItem(
+                          value: 'both',
+                          child: Text(context.l10n.both),
+                        ),
                         DropdownMenuItem(
                           value: 'price',
-                          child: Text('Maximum price'),
+                          child: Text(context.l10n.maximumPrice),
                         ),
                       ],
                       onChanged: (v) => update(() => type = v!),
@@ -164,10 +170,10 @@ class WebsiteImagesScreen extends ConsumerWidget {
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: maxPrice,
-                        validator: nonNegative,
+                        validator: (value) => nonNegative(context, value),
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Maximum price',
+                        decoration: InputDecoration(
+                          labelText: context.l10n.maximumPrice,
                         ),
                       ),
                     ],
@@ -186,13 +192,15 @@ class WebsiteImagesScreen extends ConsumerWidget {
                       },
                       icon: const Icon(Icons.upload),
                       label: Text(
-                        base64Image == null ? 'Choose image' : 'Image selected',
+                        base64Image == null
+                            ? context.l10n.chooseImage
+                            : context.l10n.imageSelected,
                       ),
                     ),
                     SwitchListTile(
                       value: active,
                       onChanged: (v) => update(() => active = v),
-                      title: const Text('Active'),
+                      title: Text(context.l10n.active),
                     ),
                   ],
                 ),
@@ -202,14 +210,18 @@ class WebsiteImagesScreen extends ConsumerWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+              child: Text(context.l10n.cancel),
             ),
             ElevatedButton(
               onPressed: () {
                 if (!key.currentState!.validate() ||
                     (item == null && base64Image == null)) {
                   if (base64Image == null && item == null) {
-                    showMessage(context, 'An image is required', error: true);
+                    showMessage(
+                      context,
+                      context.l10n.imageRequired,
+                      error: true,
+                    );
                   }
                   return;
                 }
@@ -221,7 +233,7 @@ class WebsiteImagesScreen extends ConsumerWidget {
                   'isActive': active,
                 });
               },
-              child: const Text('Save'),
+              child: Text(context.l10n.save),
             ),
           ],
         ),
@@ -238,7 +250,9 @@ class WebsiteImagesScreen extends ConsumerWidget {
       }
       ref.invalidate(websiteImagesProvider);
     } catch (e) {
-      if (context.mounted) showMessage(context, apiError(e), error: true);
+      if (context.mounted) {
+        showMessage(context, localizedApiError(context, e), error: true);
+      }
     }
   }
 
@@ -251,9 +265,19 @@ class WebsiteImagesScreen extends ConsumerWidget {
       await ref.read(apiServiceProvider).delete('website-images/${item.id}');
       ref.invalidate(websiteImagesProvider);
     } catch (e) {
-      if (context.mounted) showMessage(context, apiError(e), error: true);
+      if (context.mounted) {
+        showMessage(context, localizedApiError(context, e), error: true);
+      }
     }
   }
+
+  String _targetLabel(BuildContext context, String type) => switch (type) {
+    'category' => context.l10n.category,
+    'product' => context.l10n.product,
+    'both' => context.l10n.both,
+    'price' => context.l10n.maximumPrice,
+    _ => type,
+  };
 }
 
 class _Preview extends StatelessWidget {

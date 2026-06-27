@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models/models.dart';
-import '../../data/services/api_service.dart';
 import '../../data/services/providers.dart';
 import '../../shared/widgets/app_shell.dart';
 import '../../shared/widgets/common_widgets.dart';
@@ -13,7 +12,7 @@ class AdminsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final users = ref.watch(usersProvider);
     return AppShell(
-      title: 'Admins',
+      title: context.l10n.admins,
       actions: [
         IconButton(
           onPressed: () => _form(context, ref),
@@ -25,7 +24,7 @@ class AdminsScreen extends ConsumerWidget {
         error: (e, _) =>
             ErrorState(e, onRetry: () => ref.invalidate(usersProvider)),
         data: (items) => items.isEmpty
-            ? const EmptyState('No admins found')
+            ? EmptyState(context.l10n.noAdminsFound)
             : ListView.builder(
                 itemCount: items.length,
                 itemBuilder: (_, i) {
@@ -42,9 +41,15 @@ class AdminsScreen extends ConsumerWidget {
                           if (v == 'edit') _form(context, ref, user);
                           if (v == 'delete') _delete(context, ref, user);
                         },
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(value: 'edit', child: Text('Edit')),
-                          PopupMenuItem(value: 'delete', child: Text('Delete')),
+                        itemBuilder: (_) => [
+                          PopupMenuItem(
+                            value: 'edit',
+                            child: Text(context.l10n.edit),
+                          ),
+                          PopupMenuItem(
+                            value: 'delete',
+                            child: Text(context.l10n.delete),
+                          ),
                         ],
                       ),
                     ),
@@ -68,7 +73,9 @@ class AdminsScreen extends ConsumerWidget {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (_, update) => AlertDialog(
-          title: Text(user == null ? 'Add admin' : 'Edit admin'),
+          title: Text(
+            user == null ? context.l10n.addAdmin : context.l10n.editAdmin,
+          ),
           content: SizedBox(
             width: 430,
             child: Form(
@@ -78,36 +85,48 @@ class AdminsScreen extends ConsumerWidget {
                 children: [
                   TextFormField(
                     controller: username,
-                    validator: requiredText,
-                    decoration: const InputDecoration(labelText: 'Username'),
+                    validator: (value) => requiredText(context, value),
+                    decoration: InputDecoration(
+                      labelText: context.l10n.username,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   TextFormField(
                     controller: email,
-                    validator: requiredText,
+                    validator: (value) => requiredText(context, value),
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(labelText: 'Email'),
+                    decoration: InputDecoration(labelText: context.l10n.email),
                   ),
                   const SizedBox(height: 10),
                   TextFormField(
                     controller: phone,
-                    validator: requiredText,
-                    decoration: const InputDecoration(labelText: 'Phone'),
+                    validator: (value) => requiredText(context, value),
+                    decoration: InputDecoration(labelText: context.l10n.phone),
                   ),
                   const SizedBox(height: 10),
                   TextFormField(
                     controller: password,
                     obscureText: true,
-                    validator: user == null ? requiredText : null,
-                    decoration: const InputDecoration(labelText: 'Password'),
+                    validator: user == null
+                        ? (value) => requiredText(context, value)
+                        : null,
+                    decoration: InputDecoration(
+                      labelText: context.l10n.password,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<String>(
                     initialValue: role,
-                    decoration: const InputDecoration(labelText: 'Role'),
-                    items: const [
-                      DropdownMenuItem(value: 'admin', child: Text('Admin')),
-                      DropdownMenuItem(value: 'user', child: Text('User')),
+                    decoration: InputDecoration(labelText: context.l10n.role),
+                    items: [
+                      DropdownMenuItem(
+                        value: 'admin',
+                        child: Text(context.l10n.admin),
+                      ),
+                      DropdownMenuItem(
+                        value: 'user',
+                        child: Text(context.l10n.user),
+                      ),
                     ],
                     onChanged: (v) => update(() => role = v!),
                   ),
@@ -118,7 +137,7 @@ class AdminsScreen extends ConsumerWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+              child: Text(context.l10n.cancel),
             ),
             ElevatedButton(
               onPressed: () {
@@ -131,7 +150,7 @@ class AdminsScreen extends ConsumerWidget {
                   'role': role,
                 });
               },
-              child: const Text('Save'),
+              child: Text(context.l10n.save),
             ),
           ],
         ),
@@ -149,7 +168,9 @@ class AdminsScreen extends ConsumerWidget {
       }
       ref.invalidate(usersProvider);
     } catch (e) {
-      if (context.mounted) showMessage(context, apiError(e), error: true);
+      if (context.mounted) {
+        showMessage(context, localizedApiError(context, e), error: true);
+      }
     }
   }
 
@@ -160,7 +181,9 @@ class AdminsScreen extends ConsumerWidget {
           .delete('users/${user['_id'] ?? user['id']}');
       ref.invalidate(usersProvider);
     } catch (e) {
-      if (context.mounted) showMessage(context, apiError(e), error: true);
+      if (context.mounted) {
+        showMessage(context, localizedApiError(context, e), error: true);
+      }
     }
   }
 }

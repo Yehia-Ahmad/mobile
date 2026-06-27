@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/models/models.dart';
-import '../../data/services/api_service.dart';
 import '../../data/services/providers.dart';
 import '../../shared/widgets/app_shell.dart';
 import '../../shared/widgets/common_widgets.dart';
@@ -31,11 +30,13 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
         ? ref.watch(_creditProvider(filter))
         : ref.watch(invoiceHistoryProvider(filter));
     return AppShell(
-      title: widget.credit ? 'Credit sales' : 'Invoice history',
+      title: widget.credit
+          ? context.l10n.creditSales
+          : context.l10n.invoiceHistory,
       actions: widget.credit
           ? [
               IconButton(
-                tooltip: 'New credit sale',
+                tooltip: context.l10n.newCreditSale,
                 onPressed: () => context.go('/credit-sales/new'),
                 icon: const Icon(Icons.add),
               ),
@@ -45,9 +46,9 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
         children: [
           TextField(
             controller: search,
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
-              labelText: 'Customer name',
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              labelText: context.l10n.customerName,
             ),
             onSubmitted: (v) => setState(() => filter = v.trim()),
           ),
@@ -66,7 +67,7 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                 },
               ),
               data: (items) => items.isEmpty
-                  ? const EmptyState('No invoices found')
+                  ? EmptyState(context.l10n.noInvoicesFound)
                   : ListView.builder(
                       itemCount: items.length,
                       itemBuilder: (_, i) {
@@ -75,9 +76,9 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                             .toString();
                         return Card(
                           child: ExpansionTile(
-                            title: Text('Invoice $id'),
+                            title: Text(context.l10n.invoiceNumber(id)),
                             subtitle: Text(
-                              '${item['customerName'] ?? 'Walk-in customer'} • ${item['sellingDate'] ?? ''}',
+                              '${item['customerName'] ?? context.l10n.walkInCustomer} • ${item['sellingDate'] ?? ''}',
                             ),
                             trailing: Text(
                               '${item['totalPrice'] ?? item['totalInvoicePrice'] ?? 0}',
@@ -93,14 +94,16 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                                 child: Row(
                                   children: [
                                     Text(
-                                      '${extractList(item['items']).length} items',
+                                      context.l10n.itemCount(
+                                        extractList(item['items']).length,
+                                      ),
                                     ),
                                     const Spacer(),
                                     if (!widget.credit)
                                       TextButton.icon(
                                         onPressed: () => _delete(item),
                                         icon: const Icon(Icons.delete_outline),
-                                        label: const Text('Delete'),
+                                        label: Text(context.l10n.delete),
                                       ),
                                   ],
                                 ),
@@ -124,7 +127,9 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
       await ref.read(apiServiceProvider).delete('sellings/$id');
       ref.invalidate(invoiceHistoryProvider(filter));
     } catch (e) {
-      if (mounted) showMessage(context, apiError(e), error: true);
+      if (mounted) {
+        showMessage(context, localizedApiError(context, e), error: true);
+      }
     }
   }
 }

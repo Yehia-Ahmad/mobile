@@ -13,19 +13,12 @@ class AppSettings {
 }
 
 class AppSettingsNotifier extends Notifier<AppSettings> {
-  @override
-  AppSettings build() {
-    _restore();
-    return const AppSettings();
-  }
+  AppSettingsNotifier([this.initialSettings = const AppSettings()]);
 
-  Future<void> _restore() async {
-    final prefs = await SharedPreferences.getInstance();
-    state = AppSettings(
-      darkMode: prefs.getBool('dark_mode') ?? false,
-      language: prefs.getString('language') ?? 'en',
-    );
-  }
+  final AppSettings initialSettings;
+
+  @override
+  AppSettings build() => initialSettings;
 
   Future<void> toggleTheme() async {
     state = state.copyWith(darkMode: !state.darkMode);

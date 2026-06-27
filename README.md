@@ -14,10 +14,10 @@ Flutter migration of the Angular inventory, sales, customer, and e-commerce admi
 ```bash
 cd flutter_app
 flutter pub get
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:5000/api/
+flutter run
 ```
 
-`10.0.2.2` reaches the host machine from the Android emulator. For an iOS simulator use `http://127.0.0.1:5000/api/`; for a physical device use the development machine's LAN address. The URL must include the trailing `/`.
+The default API URL is `http://167.86.71.200/api/`. Override it for another environment with `--dart-define=API_BASE_URL=https://example.com/api/`. The URL must include the trailing `/`.
 
 Production example:
 

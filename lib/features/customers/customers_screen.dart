@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/models/models.dart';
-import '../../data/services/api_service.dart';
 import '../../data/services/providers.dart';
 import '../../shared/widgets/app_shell.dart';
 import '../../shared/widgets/common_widgets.dart';
@@ -21,7 +20,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
   Widget build(BuildContext context) {
     final data = ref.watch(customersProvider(query));
     return AppShell(
-      title: 'Customers',
+      title: context.l10n.customers,
       actions: [
         IconButton(
           onPressed: () => _form(),
@@ -34,7 +33,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
             controller: search,
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.search),
-              labelText: 'Search by name or phone',
+              labelText: context.l10n.searchCustomers,
               suffixIcon: search.text.isEmpty
                   ? null
                   : IconButton(
@@ -56,7 +55,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
                 onRetry: () => ref.invalidate(customersProvider(query)),
               ),
               data: (items) => items.isEmpty
-                  ? const EmptyState('No customers found')
+                  ? EmptyState(context.l10n.noCustomersFound)
                   : ListView.separated(
                       itemCount: items.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 8),
@@ -75,20 +74,20 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               if (items[i].isIndebted)
-                                const Chip(label: Text('Indebted')),
+                                Chip(label: Text(context.l10n.indebted)),
                               PopupMenuButton<String>(
                                 onSelected: (v) {
                                   if (v == 'edit') _form(items[i]);
                                   if (v == 'delete') _delete(items[i]);
                                 },
-                                itemBuilder: (_) => const [
+                                itemBuilder: (_) => [
                                   PopupMenuItem(
                                     value: 'edit',
-                                    child: Text('Edit'),
+                                    child: Text(context.l10n.edit),
                                   ),
                                   PopupMenuItem(
                                     value: 'delete',
-                                    child: Text('Delete'),
+                                    child: Text(context.l10n.delete),
                                   ),
                                 ],
                               ),
@@ -115,7 +114,11 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
     final save = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(customer == null ? 'Add customer' : 'Edit customer'),
+        title: Text(
+          customer == null
+              ? context.l10n.addCustomer
+              : context.l10n.editCustomer,
+        ),
         content: Form(
           key: key,
           child: Column(
@@ -123,15 +126,15 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
             children: [
               TextFormField(
                 controller: name,
-                validator: requiredText,
-                decoration: const InputDecoration(labelText: 'Name'),
+                validator: (value) => requiredText(context, value),
+                decoration: InputDecoration(labelText: context.l10n.name),
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: phone,
-                validator: requiredText,
+                validator: (value) => requiredText(context, value),
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'Phone'),
+                decoration: InputDecoration(labelText: context.l10n.phone),
               ),
             ],
           ),
@@ -139,13 +142,13 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
           ElevatedButton(
             onPressed: () {
               if (key.currentState!.validate()) Navigator.pop(context, true);
             },
-            child: const Text('Save'),
+            child: Text(context.l10n.save),
           ),
         ],
       ),
@@ -161,9 +164,11 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
             .put('customers/${customer.id}', payload);
       }
       ref.invalidate(customersProvider(query));
-      if (mounted) showMessage(context, 'Customer saved');
+      if (mounted) showMessage(context, context.l10n.customerSaved);
     } catch (e) {
-      if (mounted) showMessage(context, apiError(e), error: true);
+      if (mounted) {
+        showMessage(context, localizedApiError(context, e), error: true);
+      }
     }
   }
 
@@ -171,18 +176,16 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete customer?'),
-        content: Text(
-          'Delete ${customer.name}? Credit invoices can be restored by the API.',
-        ),
+        title: Text(context.l10n.deleteCustomerQuestion),
+        content: Text(context.l10n.deleteCustomerMessage(customer.name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
+            child: Text(context.l10n.delete),
           ),
         ],
       ),
@@ -197,7 +200,9 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
           );
       ref.invalidate(customersProvider(query));
     } catch (e) {
-      if (mounted) showMessage(context, apiError(e), error: true);
+      if (mounted) {
+        showMessage(context, localizedApiError(context, e), error: true);
+      }
     }
   }
 }

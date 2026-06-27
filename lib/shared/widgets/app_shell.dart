@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/state/app_state.dart';
 import '../theme/app_theme.dart';
+import 'common_widgets.dart';
 
 class AppShell extends ConsumerWidget {
   const AppShell({
@@ -15,42 +16,6 @@ class AppShell extends ConsumerWidget {
   final String title;
   final Widget child;
   final List<Widget> actions;
-
-  static const destinations = <({String label, String path, IconData icon})>[
-    (label: 'Dashboard', path: '/', icon: Icons.dashboard_outlined),
-    (label: 'Customers', path: '/customers', icon: Icons.people_outline),
-    (label: 'Selling', path: '/selling', icon: Icons.point_of_sale_outlined),
-    (
-      label: 'Credit sales',
-      path: '/credit-sales',
-      icon: Icons.credit_score_outlined,
-    ),
-    (
-      label: 'Invoices',
-      path: '/invoice-history',
-      icon: Icons.receipt_long_outlined,
-    ),
-    (
-      label: 'Profit report',
-      path: '/profit-report',
-      icon: Icons.bar_chart_outlined,
-    ),
-    (
-      label: 'Admins',
-      path: '/admins',
-      icon: Icons.admin_panel_settings_outlined,
-    ),
-    (
-      label: 'E-commerce',
-      path: '/ecommerce-settings',
-      icon: Icons.storefront_outlined,
-    ),
-    (
-      label: 'Website images',
-      path: '/website-images',
-      icon: Icons.image_outlined,
-    ),
-  ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -75,17 +40,37 @@ class AppShell extends ConsumerWidget {
         ),
         actions: [
           ...actions,
-          IconButton(
-            tooltip: 'Change language',
-            onPressed: () => ref
-                .read(appSettingsProvider.notifier)
-                .setLanguage(
-                  ref.read(appSettingsProvider).language == 'en' ? 'ar' : 'en',
-                ),
+          PopupMenuButton<String>(
+            tooltip: context.l10n.changeLanguage,
             icon: const Icon(Icons.language),
+            onSelected: ref.read(appSettingsProvider.notifier).setLanguage,
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'en',
+                child: Row(
+                  children: [
+                    if (ref.read(appSettingsProvider).language == 'en')
+                      const Icon(Icons.check, size: 18),
+                    const SizedBox(width: 8),
+                    Text(context.l10n.english),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'ar',
+                child: Row(
+                  children: [
+                    if (ref.read(appSettingsProvider).language == 'ar')
+                      const Icon(Icons.check, size: 18),
+                    const SizedBox(width: 8),
+                    Text(context.l10n.arabic),
+                  ],
+                ),
+              ),
+            ],
           ),
           IconButton(
-            tooltip: 'Toggle theme',
+            tooltip: context.l10n.toggleTheme,
             onPressed: ref.read(appSettingsProvider.notifier).toggleTheme,
             icon: Icon(
               ref.watch(appSettingsProvider).darkMode
@@ -115,34 +100,83 @@ class _Navigation extends StatelessWidget {
   const _Navigation({required this.current});
   final String current;
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 18),
-    children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
-        child: Image.asset(
-          'assets/images/kapo.jpeg',
-          height: 90,
-          fit: BoxFit.contain,
-        ),
+  Widget build(BuildContext context) {
+    final destinations = <({String label, String path, IconData icon})>[
+      (
+        label: context.l10n.dashboard,
+        path: '/',
+        icon: Icons.dashboard_outlined,
       ),
-      for (final item in AppShell.destinations)
-        ListTile(
-          selected: item.path == '/'
-              ? current == '/'
-              : current.startsWith(item.path),
-          selectedColor: AppColors.textDark,
-          selectedTileColor: AppColors.orange,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+      (
+        label: context.l10n.customers,
+        path: '/customers',
+        icon: Icons.people_outline,
+      ),
+      (
+        label: context.l10n.selling,
+        path: '/selling',
+        icon: Icons.point_of_sale_outlined,
+      ),
+      (
+        label: context.l10n.creditSales,
+        path: '/credit-sales',
+        icon: Icons.credit_score_outlined,
+      ),
+      (
+        label: context.l10n.invoices,
+        path: '/invoice-history',
+        icon: Icons.receipt_long_outlined,
+      ),
+      (
+        label: context.l10n.profitReport,
+        path: '/profit-report',
+        icon: Icons.bar_chart_outlined,
+      ),
+      (
+        label: context.l10n.admins,
+        path: '/admins',
+        icon: Icons.admin_panel_settings_outlined,
+      ),
+      (
+        label: context.l10n.ecommerce,
+        path: '/ecommerce-settings',
+        icon: Icons.storefront_outlined,
+      ),
+      (
+        label: context.l10n.websiteImages,
+        path: '/website-images',
+        icon: Icons.image_outlined,
+      ),
+    ];
+    return ListView(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 18),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+          child: Image.asset(
+            'assets/images/kapo.jpeg',
+            height: 90,
+            fit: BoxFit.contain,
           ),
-          leading: Icon(item.icon),
-          title: Text(item.label),
-          onTap: () {
-            Navigator.maybePop(context);
-            context.go(item.path);
-          },
         ),
-    ],
-  );
+        for (final item in destinations)
+          ListTile(
+            selected: item.path == '/'
+                ? current == '/'
+                : current.startsWith(item.path),
+            selectedColor: AppColors.textDark,
+            selectedTileColor: AppColors.orange,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+            leading: Icon(item.icon),
+            title: Text(item.label),
+            onTap: () {
+              Navigator.maybePop(context);
+              context.go(item.path);
+            },
+          ),
+      ],
+    );
+  }
 }

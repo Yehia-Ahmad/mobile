@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/models/models.dart';
-import '../../data/services/api_service.dart';
 import '../../data/services/providers.dart';
 import '../../shared/widgets/app_shell.dart';
 import '../../shared/widgets/common_widgets.dart';
@@ -20,7 +19,7 @@ class CategoryDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final products = ref.watch(categoryProductsProvider(id));
     return AppShell(
-      title: name ?? 'Category products',
+      title: name ?? context.l10n.categoryProducts,
       actions: [
         IconButton(
           onPressed: () => _productForm(context, ref),
@@ -34,7 +33,7 @@ class CategoryDetailScreen extends ConsumerWidget {
           onRetry: () => ref.invalidate(categoryProductsProvider(id)),
         ),
         data: (items) => items.isEmpty
-            ? const EmptyState('No products in this category')
+            ? EmptyState(context.l10n.noProductsInCategory)
             : ListView.separated(
                 itemCount: items.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 8),
@@ -45,7 +44,10 @@ class CategoryDetailScreen extends ConsumerWidget {
                     ),
                     title: Text(items[i].name),
                     subtitle: Text(
-                      'Code: ${items[i].code} • Retail: ${items[i].retailPrice.toStringAsFixed(2)}',
+                      context.l10n.productCodeRetail(
+                        items[i].code,
+                        items[i].retailPrice.toStringAsFixed(2),
+                      ),
                     ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.go(
@@ -68,9 +70,11 @@ class CategoryDetailScreen extends ConsumerWidget {
     try {
       await ref.read(apiServiceProvider).post('products', result);
       ref.invalidate(categoryProductsProvider(id));
-      if (context.mounted) showMessage(context, 'Product created');
+      if (context.mounted) showMessage(context, context.l10n.productCreated);
     } catch (e) {
-      if (context.mounted) showMessage(context, apiError(e), error: true);
+      if (context.mounted) {
+        showMessage(context, localizedApiError(context, e), error: true);
+      }
     }
   }
 }
@@ -103,7 +107,11 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
   };
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.product == null ? 'Add product' : 'Edit product'),
+    title: Text(
+      widget.product == null
+          ? context.l10n.addProduct
+          : context.l10n.editProduct,
+    ),
     content: SizedBox(
       width: 560,
       child: Form(
@@ -121,10 +129,12 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
                       keyboardType: ['name', 'code'].contains(e.key)
                           ? TextInputType.text
                           : TextInputType.number,
-                      decoration: InputDecoration(labelText: e.key),
+                      decoration: InputDecoration(
+                        labelText: _fieldLabel(context, e.key),
+                      ),
                       validator: ['name', 'code'].contains(e.key)
-                          ? requiredText
-                          : nonNegative,
+                          ? (value) => requiredText(context, value)
+                          : (value) => nonNegative(context, value),
                     ),
                   ),
                 )
@@ -136,7 +146,7 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(context.l10n.cancel),
       ),
       ElevatedButton(
         onPressed: () {
@@ -154,8 +164,18 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
               k: num.parse(fields[k]!.text),
           });
         },
-        child: const Text('Save'),
+        child: Text(context.l10n.save),
       ),
     ],
   );
+
+  String _fieldLabel(BuildContext context, String key) => switch (key) {
+    'name' => context.l10n.name,
+    'code' => context.l10n.code,
+    'inventoryCount' => context.l10n.inventoryCount,
+    'wholesalePrice' => context.l10n.wholesalePrice,
+    'purchasePrice' => context.l10n.purchasePrice,
+    'retailPrice' => context.l10n.retailPrice,
+    _ => key,
+  };
 }

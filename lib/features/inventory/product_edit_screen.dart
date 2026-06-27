@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models/models.dart';
-import '../../data/services/api_service.dart';
 import '../../data/services/providers.dart';
 import '../../shared/widgets/app_shell.dart';
 import '../../shared/widgets/common_widgets.dart';
@@ -46,7 +45,7 @@ class _ProductEditScreenState extends ConsumerState<ProductEditScreen> {
 
   @override
   Widget build(BuildContext context) => AppShell(
-    title: 'Edit product',
+    title: context.l10n.editProduct,
     child: loading
         ? const Center(child: CircularProgressIndicator())
         : error != null
@@ -65,20 +64,23 @@ class _ProductEditScreenState extends ConsumerState<ProductEditScreen> {
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
                       subtitle: Text(
-                        'Code ${product!.code} • Stock ${product!.inventoryCount}',
+                        context.l10n.productCodeStock(
+                          product!.code,
+                          product!.inventoryCount,
+                        ),
                       ),
                     ),
                     const Divider(),
                     ElevatedButton.icon(
                       onPressed: _edit,
                       icon: const Icon(Icons.edit),
-                      label: const Text('Edit product'),
+                      label: Text(context.l10n.editProduct),
                     ),
                     const SizedBox(height: 10),
                     OutlinedButton.icon(
                       onPressed: _sync,
                       icon: const Icon(Icons.sync),
-                      label: const Text('Sync purchase price'),
+                      label: Text(context.l10n.syncPurchasePrice),
                     ),
                   ],
                 ),
@@ -96,13 +98,15 @@ class _ProductEditScreenState extends ConsumerState<ProductEditScreen> {
     try {
       await ref.read(apiServiceProvider).put('products/${widget.id}', data);
       if (!mounted) return;
-      showMessage(context, 'Product updated');
+      showMessage(context, context.l10n.productUpdated);
       setState(() {
         loading = true;
       });
       await _load();
     } catch (e) {
-      if (mounted) showMessage(context, apiError(e), error: true);
+      if (mounted) {
+        showMessage(context, localizedApiError(context, e), error: true);
+      }
     }
   }
 
@@ -114,9 +118,11 @@ class _ProductEditScreenState extends ConsumerState<ProductEditScreen> {
             'products/${widget.id}/sync-purchase-price',
             <String, dynamic>{},
           );
-      if (mounted) showMessage(context, 'Purchase price synchronized');
+      if (mounted) showMessage(context, context.l10n.purchasePriceSynchronized);
     } catch (e) {
-      if (mounted) showMessage(context, apiError(e), error: true);
+      if (mounted) {
+        showMessage(context, localizedApiError(context, e), error: true);
+      }
     }
   }
 }
