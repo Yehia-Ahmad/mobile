@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -287,6 +289,10 @@ class _WebsiteOrderCard extends StatelessWidget {
                       context.l10n.customerPhone,
                       order['customerPhone'] ?? order['phone'],
                     ),
+                    (
+                      _label(context, 'طريقة الدفع', 'Payment method'),
+                      _paymentMethodLabel(context, order['paymentMethod']),
+                    ),
                     (context.l10n.government, order['government']),
                     (
                       _label(context, 'عنوان الشحن', 'Shipping location'),
@@ -344,6 +350,11 @@ class _WebsiteOrderCard extends StatelessWidget {
                         icon: const Icon(Icons.assignment_return_outlined),
                         label: Text(_label(context, 'رد', 'Refund')),
                       ),
+                    OutlinedButton.icon(
+                      onPressed: () => _showTransferDialog(context, order),
+                      icon: const Icon(Icons.receipt_long_outlined),
+                      label: Text(_label(context, 'التحويل', 'Transfer')),
+                    ),
                   ],
                 ),
               ],
@@ -353,6 +364,103 @@ class _WebsiteOrderCard extends StatelessWidget {
       ),
     );
   }
+}
+
+Future<void> _showTransferDialog(BuildContext context, Json order) {
+  final phone = _text(_transferPhone(order), fallback: '');
+  final image = _text(_transferImage(order), fallback: '');
+  return showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(_label(context, 'بيانات التحويل', 'Transfer details')),
+      content: SizedBox(
+        width: 520,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _DetailTile(
+                label: _label(context, 'رقم التحويل', 'Transfer phone'),
+                value: phone.isEmpty ? '-' : phone,
+              ),
+              const SizedBox(height: 16),
+              _SectionTitle(
+                icon: Icons.image_outlined,
+                title: _label(context, 'صورة التحويل', 'Transfer image'),
+              ),
+              const SizedBox(height: 8),
+              _TransferImagePreview(source: image),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(_label(context, 'إغلاق', 'Close')),
+        ),
+      ],
+    ),
+  );
+}
+
+class _TransferImagePreview extends StatelessWidget {
+  const _TransferImagePreview({required this.source});
+
+  final String source;
+
+  @override
+  Widget build(BuildContext context) {
+    if (source.isEmpty) {
+      return const _MissingTransferImage();
+    }
+    try {
+      if (source.startsWith('data:')) {
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.memory(
+            base64Decode(source.split(',').last),
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => const _MissingTransferImage(),
+          ),
+        );
+      }
+      if (source.startsWith('http')) {
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.network(
+            source,
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => const _MissingTransferImage(),
+          ),
+        );
+      }
+    } catch (_) {}
+    return const _MissingTransferImage();
+  }
+}
+
+class _MissingTransferImage extends StatelessWidget {
+  const _MissingTransferImage();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 220,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      border: Border.all(color: Theme.of(context).dividerColor),
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.image_not_supported_outlined, size: 42),
+        const SizedBox(height: 8),
+        Text(_label(context, 'لا توجد صورة تحويل', 'No transfer image')),
+      ],
+    ),
+  );
 }
 
 class _OrderItemCard extends StatelessWidget {
@@ -520,6 +628,19 @@ class _DetailTile extends StatelessWidget {
 
 String _id(Json order) => _text(order['_id'] ?? order['id'], fallback: '');
 
+dynamic _transferPhone(Json order) =>
+    order['transferPhone'] ??
+    _nestedValue(order['payment'], 'transferPhone') ??
+    _nestedValue(order['transfer'], 'phone');
+
+dynamic _transferImage(Json order) =>
+    order['transferImage'] ??
+    _nestedValue(order['payment'], 'transferImage') ??
+    _nestedValue(order['transfer'], 'image');
+
+dynamic _nestedValue(dynamic source, String key) =>
+    source is Map ? source[key] : null;
+
 dynamic _orderDate(Json order) =>
     order['createdAt'] ?? order['orderDate'] ?? order['sellingDate'];
 
@@ -533,6 +654,15 @@ String _statusLabel(BuildContext context, String value) => switch (value) {
   'refunded' => _label(context, 'مرتجع', 'Refunded'),
   _ => value,
 };
+
+String _paymentMethodLabel(BuildContext context, dynamic value) =>
+    switch (_text(value, fallback: '').toLowerCase()) {
+      'cash' => _label(context, 'كاش', 'Cash'),
+      'wallet' => _label(context, 'محفظة', 'Wallet'),
+      'instapay' => 'Instapay',
+      final method when method.isNotEmpty => _text(value),
+      _ => '',
+    };
 
 IconData _statusIcon(String value) => switch (value) {
   'pending' => Icons.hourglass_empty,

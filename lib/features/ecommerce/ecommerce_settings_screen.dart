@@ -30,6 +30,9 @@ final shippingSettingsProvider = FutureProvider<Json>(
   ),
 );
 
+String _label(BuildContext context, String ar, String en) =>
+    Localizations.localeOf(context).languageCode == 'ar' ? ar : en;
+
 class EcommerceSettingsScreen extends StatelessWidget {
   const EcommerceSettingsScreen({this.initialTab = 0, super.key});
   final int initialTab;
@@ -182,7 +185,21 @@ class _GeneralTabState extends ConsumerState<_GeneralTab> {
   final color = TextEditingController();
   final minimum = TextEditingController();
   final currency = TextEditingController();
+  final walletPhone = TextEditingController();
+  final instapayLink = TextEditingController();
   bool initialized = false;
+
+  @override
+  void dispose() {
+    logo.dispose();
+    color.dispose();
+    minimum.dispose();
+    currency.dispose();
+    walletPhone.dispose();
+    instapayLink.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(generalSettingsProvider);
@@ -196,7 +213,10 @@ class _GeneralTabState extends ConsumerState<_GeneralTab> {
           logo.text = '${data['mainLogo'] ?? ''}';
           color.text = '${data['mainColor'] ?? '#F4D80A'}';
           minimum.text = '${data['freeShippingMinimumAmount'] ?? 0}';
-          currency.text = '${data['currency'] ?? 'EGP'}';
+          currency.text =
+              '${data['currencyCode'] ?? data['currency'] ?? 'EGP'}';
+          walletPhone.text = '${data['walletPhone'] ?? ''}';
+          instapayLink.text = '${data['instapayLink'] ?? ''}';
         }
         return ListView(
           children: [
@@ -273,6 +293,30 @@ class _GeneralTabState extends ConsumerState<_GeneralTab> {
                         labelText: context.l10n.currency,
                       ),
                     ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: walletPhone,
+                      keyboardType: TextInputType.phone,
+                      decoration: InputDecoration(
+                        labelText: _label(
+                          context,
+                          'رقم المحفظة',
+                          'Wallet phone',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: instapayLink,
+                      keyboardType: TextInputType.url,
+                      decoration: InputDecoration(
+                        labelText: _label(
+                          context,
+                          'رابط إنستاباي',
+                          'Instapay link',
+                        ),
+                      ),
+                    ),
                     const SizedBox(height: 10),
                     SizedBox(
                       width: double.infinity,
@@ -314,7 +358,9 @@ class _GeneralTabState extends ConsumerState<_GeneralTab> {
         'mainLogo': logo.text,
         'mainColor': color.text,
         'freeShippingMinimumAmount': num.parse(minimum.text),
-        'currency': currency.text.toUpperCase(),
+        'currencyCode': currency.text.toUpperCase(),
+        'walletPhone': walletPhone.text.trim(),
+        'instapayLink': instapayLink.text.trim(),
       });
       ref.invalidate(generalSettingsProvider);
       if (mounted) showMessage(context, context.l10n.generalSettingsSaved);

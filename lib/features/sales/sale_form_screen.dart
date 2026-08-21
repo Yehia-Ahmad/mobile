@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:dio/dio.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/models/models.dart';
@@ -374,9 +375,7 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
           .toList(),
     };
     try {
-      await ref
-          .read(apiServiceProvider)
-          .post(widget.credit ? 'credit-sales' : 'sellings', payload);
+      await _postSale(payload);
       if (mounted) {
         showMessage(
           context,
@@ -392,10 +391,92 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
       }
     } catch (e) {
       if (mounted) {
-        showMessage(context, localizedApiError(context, e), error: true);
+        if (_isInsufficientInventory(e)) {
+          final confirmed = await _confirmInsufficientInventory(e);
+          if (confirmed == true && mounted) {
+            try {
+              await _postSale({
+                ...payload,
+                'confirmInsufficientInventory': true,
+              });
+              if (mounted) {
+                showMessage(
+                  context,
+                  widget.credit
+                      ? context.l10n.creditSaleCreated
+                      : context.l10n.saleCompleted,
+                );
+                setState(() {
+                  lines.clear();
+                  customerName.clear();
+                  customerPhone.clear();
+                });
+              }
+            } catch (retryError) {
+              if (mounted) {
+                showMessage(
+                  context,
+                  localizedApiError(context, retryError),
+                  error: true,
+                );
+              }
+            }
+          }
+        } else {
+          showMessage(context, localizedApiError(context, e), error: true);
+        }
       }
     } finally {
       if (mounted) setState(() => saving = false);
     }
+  }
+
+  Future<void> _postSale(Map<String, dynamic> payload) => ref
+      .read(apiServiceProvider)
+      .post(widget.credit ? 'credit-sales' : 'sellings', payload);
+
+  bool _isInsufficientInventory(Object error) {
+    if (error is! DioException) return false;
+    final body = error.response?.data;
+    if (body is! Map) return error.response?.statusCode == 409;
+    return error.response?.statusCode == 409 &&
+        (body['requiresConfirmation'] == true ||
+            body['code'] == 'INSUFFICIENT_INVENTORY');
+  }
+
+  Future<bool?> _confirmInsufficientInventory(Object error) {
+    final shortages = error is DioException
+        ? extractList(
+            error.response?.data is Map
+                ? (error.response!.data as Map)['shortages']
+                : null,
+          )
+        : const [];
+    final message = shortages.isEmpty
+        ? localizedApiError(context, error)
+        : shortages
+              .map((raw) {
+                final item = raw as Map;
+                return '${item['productName'] ?? item['productId'] ?? ''}: '
+                    '${item['availableQuantity'] ?? 0}/${item['requestedQuantity'] ?? 0}';
+              })
+              .join('\n');
+    return showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.l10n.inventoryCount),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(context.l10n.cancel),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(context.l10n.save),
+          ),
+        ],
+      ),
+    );
   }
 }

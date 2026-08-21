@@ -76,6 +76,7 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
                           invoice: item,
                           credit: widget.credit,
                           onDelete: () => _delete(item),
+                          onRefund: () => _refund(item),
                         );
                       },
                     ),
@@ -98,6 +99,53 @@ class _InvoiceHistoryScreenState extends ConsumerState<InvoiceHistoryScreen> {
       }
     }
   }
+
+  Future<void> _refund(Json item) async {
+    final id = (item['_id'] ?? item['invoiceId'] ?? '').toString();
+    final items = extractList(item['items']);
+    if (id.isEmpty || items.isEmpty) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.l10n.refund),
+        content: Text(context.l10n.invoiceNumber(id)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(context.l10n.cancel),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(context.l10n.refund),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await ref.read(apiServiceProvider).post('returns', {
+        'returnType': 'cash',
+        'invoiceId': id,
+        'returnDate': DateTime.now().toIso8601String(),
+        'note': 'Returned from invoice history',
+        'items': items
+            .map(
+              (e) => {
+                'productId': (e as Map)['productId'],
+                'quantity': e['productQuantity'] ?? e['quantity'] ?? 1,
+                'returnReason': 'Returned from invoice history',
+              },
+            )
+            .toList(),
+      });
+      ref.invalidate(invoiceHistoryProvider(filter));
+      if (mounted) showMessage(context, context.l10n.refundRecorded);
+    } catch (e) {
+      if (mounted) {
+        showMessage(context, localizedApiError(context, e), error: true);
+      }
+    }
+  }
 }
 
 class _InvoiceCard extends StatelessWidget {
@@ -105,11 +153,13 @@ class _InvoiceCard extends StatelessWidget {
     required this.invoice,
     required this.credit,
     required this.onDelete,
+    required this.onRefund,
   });
 
   final Json invoice;
   final bool credit;
   final VoidCallback onDelete;
+  final VoidCallback onRefund;
 
   @override
   Widget build(BuildContext context) {
@@ -172,10 +222,20 @@ class _InvoiceCard extends StatelessWidget {
                   const SizedBox(height: 8),
                   Align(
                     alignment: AlignmentDirectional.centerEnd,
-                    child: TextButton.icon(
-                      onPressed: onDelete,
-                      icon: const Icon(Icons.delete_outline),
-                      label: Text(context.l10n.delete),
+                    child: Wrap(
+                      spacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: onRefund,
+                          icon: const Icon(Icons.undo),
+                          label: Text(context.l10n.refund),
+                        ),
+                        TextButton.icon(
+                          onPressed: onDelete,
+                          icon: const Icon(Icons.delete_outline),
+                          label: Text(context.l10n.delete),
+                        ),
+                      ],
                     ),
                   ),
                 ],

@@ -178,20 +178,19 @@ class _InvoiceCard extends ConsumerWidget {
     final items = extractList(invoice['items']);
     if (items.isEmpty) return;
     try {
-      await ref.read(apiServiceProvider).post(
-        'credit-sales/${invoice['_id']}/refunds',
-        {
-          'refundDate': DateTime.now().toIso8601String(),
-          'items': items
-              .map(
-                (e) => {
-                  'productId': (e as Map)['productId'],
-                  'quantity': e['productQuantity'] ?? e['quantity'] ?? 1,
-                },
-              )
-              .toList(),
-        },
-      );
+      await ref.read(apiServiceProvider).post('returns', {
+        'returnType': 'credit',
+        'invoiceId': invoice['_id'] ?? invoice['invoiceId'],
+        'refundDate': DateTime.now().toIso8601String(),
+        'items': items
+            .map(
+              (e) => {
+                'productId': (e as Map)['productId'],
+                'quantity': e['productQuantity'] ?? e['quantity'] ?? 1,
+              },
+            )
+            .toList(),
+      });
       ref.invalidate(customerDetailProvider(customerId));
       if (context.mounted) showMessage(context, context.l10n.refundRecorded);
     } catch (e) {
