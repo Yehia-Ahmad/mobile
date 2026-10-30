@@ -17,3 +17,23 @@ final customersProvider = FutureProvider.family<List<Customer>, String>(
 final websiteImagesProvider = FutureProvider<List<WebsiteImageModel>>(
   (ref) => ref.watch(apiServiceProvider).websiteImages(),
 );
+final adminsProvider = FutureProvider<List<AdminUser>>((ref) => ref.watch(apiServiceProvider).admins());
+class CartNotifier extends Notifier<Map<String, CartEntry>> {
+  @override
+  Map<String, CartEntry> build() => {};
+
+  void add(Product product) {
+    final updated = <String, CartEntry>{...state};
+    final current = updated[product.id];
+    if (current == null) {
+      updated[product.id] = CartEntry(product);
+    } else {
+      current.quantity++;
+    }
+    state = updated;
+  }
+
+  void clearCart() => state = {};
+}
+
+final cartProvider = NotifierProvider<CartNotifier, Map<String, CartEntry>>(CartNotifier.new);

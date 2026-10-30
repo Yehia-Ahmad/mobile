@@ -23,11 +23,7 @@ class _ProductEditScreenState extends ConsumerState<ProductEditScreen> {
   void initState() {
     super.initState();
     product = widget.initial;
-    if (product == null) {
-      _load();
-    } else {
-      loading = false;
-    }
+    _load();
   }
 
   Future<void> _load() async {
@@ -35,13 +31,17 @@ class _ProductEditScreenState extends ConsumerState<ProductEditScreen> {
       final raw = await ref
           .read(apiServiceProvider)
           .get('products/${widget.id}');
-      product = Product.fromJson(extractObject(raw));
+      final details = extractObject(raw);
+      product = Product.fromJson(details);
+      _rawProduct = details;
     } catch (e) {
       error = e;
     } finally {
       if (mounted) setState(() => loading = false);
     }
   }
+
+  Json? _rawProduct;
 
   @override
   Widget build(BuildContext context) => AppShell(
@@ -82,6 +82,12 @@ class _ProductEditScreenState extends ConsumerState<ProductEditScreen> {
                       icon: const Icon(Icons.sync),
                       label: Text(context.l10n.syncPurchasePrice),
                     ),
+                    const SizedBox(height: 10),
+                    TextButton.icon(
+                      onPressed: _delete,
+                      icon: const Icon(Icons.delete_outline),
+                      label: Text(context.l10n.delete),
+                    ),
                   ],
                 ),
               ),
@@ -91,10 +97,13 @@ class _ProductEditScreenState extends ConsumerState<ProductEditScreen> {
   Future<void> _edit() async {
     final data = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (_) => ProductFormDialog(categoryId: '', product: product),
+      builder: (_) => ProductFormDialog(categoryId: '', product: product, initialData: _rawProduct),
     );
     if (data == null || !mounted) return;
     data.remove('categoryId');
+    final requestedInventory = data['newInventory'] ?? data['inventoryCount'];
+    data['inventoryCount'] = product!.inventoryCount;
+    data['newInventory'] = requestedInventory;
     try {
       await ref.read(apiServiceProvider).put('products/${widget.id}', data);
       if (!mounted) return;
@@ -124,5 +133,11 @@ class _ProductEditScreenState extends ConsumerState<ProductEditScreen> {
         showMessage(context, localizedApiError(context, e), error: true);
       }
     }
+  }
+
+  Future<void> _delete() async {
+    final ok = await showDialog<bool>(context: context, builder: (context) => AlertDialog(title: Text(context.l10n.delete), content: Text(product?.name ?? ''), actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l10n.cancel)), ElevatedButton(onPressed: () => Navigator.pop(context, true), child: Text(context.l10n.delete))]));
+    if (ok != true || !mounted) return;
+    try { await ref.read(apiServiceProvider).delete('products/${widget.id}'); if (mounted) Navigator.of(context).pop(); } catch (e) { if (mounted) showMessage(context, localizedApiError(context, e), error: true); }
   }
 }

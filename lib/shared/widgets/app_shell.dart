@@ -107,11 +107,13 @@ class _Navigation extends StatelessWidget {
         path: '/',
         icon: Icons.dashboard_outlined,
       ),
+      (label: Localizations.localeOf(context).languageCode == 'ar' ? 'المتجر' : 'Storefront', path: '/storefront', icon: Icons.shopping_bag_outlined),
       (
         label: context.l10n.customers,
         path: '/customers',
         icon: Icons.people_outline,
       ),
+      (label: context.l10n.admins, path: '/admins', icon: Icons.admin_panel_settings_outlined),
       (
         label: context.l10n.selling,
         path: '/selling',
@@ -149,6 +151,7 @@ class _Navigation extends StatelessWidget {
         path: '/website-orders',
         icon: Icons.shopping_bag_outlined,
       ),
+      (label: Localizations.localeOf(context).languageCode == 'ar' ? 'المرتجعات' : 'Returns', path: '/returns', icon: Icons.assignment_return_outlined),
     ];
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 18),

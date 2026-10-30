@@ -1,5 +1,19 @@
 typedef Json = Map<String, dynamic>;
 
+typedef TranslationPayload = Map<String, String>;
+
+class SeoPayload {
+  const SeoPayload({required this.ar, required this.en, this.robotsIndex = true, this.robotsFollow = true, this.includeInSitemap = true, this.sitemapPriority = 0.7, this.sitemapChangeFrequency = 'weekly'});
+  final Json ar;
+  final Json en;
+  final bool robotsIndex;
+  final bool robotsFollow;
+  final bool includeInSitemap;
+  final double sitemapPriority;
+  final String sitemapChangeFrequency;
+  Json toJson() => {'ar': ar, 'en': en, 'robotsIndex': robotsIndex, 'robotsFollow': robotsFollow, 'includeInSitemap': includeInSitemap, 'sitemapPriority': sitemapPriority, 'sitemapChangeFrequency': sitemapChangeFrequency};
+}
+
 List<dynamic> extractList(dynamic value, [List<String> keys = const []]) {
   if (value is List) return value;
   if (value is! Map) return const [];
@@ -60,15 +74,50 @@ class Customer {
   }
 }
 
+class AdminUser {
+  AdminUser({required this.id, required this.username, required this.email, required this.phone, required this.role});
+  final String id;
+  final String username;
+  final String email;
+  final String phone;
+  final String role;
+  factory AdminUser.fromJson(dynamic raw) {
+    final j = Map<String, dynamic>.from(raw as Map);
+    return AdminUser(id: (j['_id'] ?? j['id'] ?? '').toString(), username: (j['username'] ?? j['name'] ?? '').toString(), email: (j['email'] ?? '').toString(), phone: (j['phone'] ?? '').toString(), role: (j['role'] ?? 'user').toString());
+  }
+}
+
+class ReturnLog {
+  ReturnLog({required this.id, required this.type, required this.invoiceNumber, required this.customerName, required this.customerPhone, required this.returnDate, required this.amount, required this.itemsCount, this.note = ''});
+  final String id;
+  final String type;
+  final String invoiceNumber;
+  final String customerName;
+  final String customerPhone;
+  final String returnDate;
+  final double amount;
+  final int itemsCount;
+  final String note;
+  factory ReturnLog.fromJson(dynamic raw) {
+    final j = Map<String, dynamic>.from(raw as Map);
+    final items = j['items'];
+    return ReturnLog(id: (j['_id'] ?? j['id'] ?? '').toString(), type: (j['returnType'] ?? 'cash').toString(), invoiceNumber: (j['invoiceNumber'] ?? j['invoiceId'] ?? '').toString(), customerName: (j['customerName'] ?? '').toString(), customerPhone: (j['customerPhone'] ?? '').toString(), returnDate: (j['returnDate'] ?? j['createdAt'] ?? '').toString(), amount: num.tryParse('${j['finalReturnedAmount'] ?? j['amount'] ?? 0}')?.toDouble() ?? 0, itemsCount: items is List ? items.length : (j['itemsCount'] as num?)?.toInt() ?? 0, note: (j['note'] ?? '').toString());
+  }
+}
+
 class Category {
   Category({
     required this.id,
     required this.name,
     this.specifications = const [],
+    this.image = '',
+    this.slug = '',
   });
   final String id;
   final String name;
   final List<String> specifications;
+  final String image;
+  final String slug;
   factory Category.fromJson(dynamic raw) {
     final j = Map<String, dynamic>.from(raw as Map);
     return Category(
@@ -80,6 +129,8 @@ class Category {
                 e is Map ? (e['name'] ?? e['title']).toString() : e.toString(),
           )
           .toList(),
+      image: (j['imageUrl'] ?? j['image'] ?? '').toString(),
+      slug: (j['slug'] ?? j['translations']?['en']?['slug'] ?? '').toString(),
     );
   }
 }
@@ -94,6 +145,10 @@ class Product {
     required this.retailPrice,
     required this.purchasePrice,
     this.categoryName = '',
+    this.image = '',
+    this.slug = '',
+    this.description = '',
+    this.specifications = const <Json>[],
   });
   final String id;
   final String name;
@@ -103,6 +158,10 @@ class Product {
   final double retailPrice;
   final double purchasePrice;
   final String categoryName;
+  final String image;
+  final String slug;
+  final String description;
+  final List<Json> specifications;
   factory Product.fromJson(dynamic raw) {
     final j = Map<String, dynamic>.from(raw as Map);
     final category = j['category'] ?? j['categoryId'];
@@ -125,8 +184,21 @@ class Product {
       categoryName: category is Map
           ? (category['name'] ?? '').toString()
           : (j['categoryName'] ?? '').toString(),
+      image: (j['imageUrl'] ?? j['image'] ?? j['publicImageUrl'] ?? '').toString(),
+      slug: (j['slug'] ?? j['translations']?['en']?['slug'] ?? '').toString(),
+      description: (j['description'] ?? j['shortDescription'] ?? '').toString(),
+      specifications: extractList(j['specifications'])
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList(),
     );
   }
+}
+
+class CartEntry {
+  CartEntry(this.product, {this.quantity = 1});
+  final Product product;
+  int quantity;
 }
 
 class WebsiteImageModel {

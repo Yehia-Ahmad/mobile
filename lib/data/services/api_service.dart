@@ -22,6 +22,59 @@ class ApiService {
     await get('customers', query: {'search': search}),
     const ['customers', 'data.customers', 'data'],
   ).map(Customer.fromJson).toList();
+  Future<List<AdminUser>> admins() async => extractList(await get('users'), const ['users', 'data.users', 'data']).map(AdminUser.fromJson).toList();
+  Future<List<ReturnLog>> returns({String? type, int page = 1, int limit = 10}) async => extractList(await get('returns', query: {'returnType': type, 'page': page, 'limit': limit}), const ['data', 'returns', 'items', 'data.returns']).map(ReturnLog.fromJson).toList();
+
+  Future<Json> storefrontSettings() async => extractObject(await get('ecommerce-settings/storefront'));
+  Future<List<Json>> governmentShippingFees() async => extractList(
+    await get('ecommerce-settings/shipping/governments'),
+    const ['governmentFees', 'shippingFees', 'data.governmentFees', 'data'],
+  ).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  Future<List<Json>> activeStorefrontCategories() async => extractList(
+    await get('ecommerce-settings/categories/active'),
+    const ['categories', 'data.categories', 'data'],
+  ).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  Future<List<Json>> homePageCategories() async => extractList(
+    await get('ecommerce-settings/home-page/categories'),
+    const ['categories', 'data.categories', 'data'],
+  ).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  Future<List<Json>> categoryFilters(String categoryId) async => extractList(
+    await get('ecommerce-settings/categories/$categoryId/filters'),
+    const ['filters', 'specifications', 'data.filters', 'data'],
+  ).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  Future<PagedProducts> storefrontProducts({required String categoryId, int page = 1, int limit = 10, String? sort, Map<String, String> filters = const {}}) async {
+    final specifications = filters.keys.toList();
+    final values = filters.values.toList();
+    final response = await get('ecommerce-settings/categories/active/$categoryId/products', query: {
+      'page': page, 'limit': limit, 'sort': sort,
+      'specification': specifications, 'value': values,
+    });
+    return _pagedProductsFrom(response, page);
+  }
+  Future<Product> storefrontProduct({required String categoryId, required String productId}) async => Product.fromJson(extractObject(await get('ecommerce-settings/categories/active/$categoryId/products/$productId')));
+  Future<List<Product>> localizedProductSearch(String query, {String language = 'en', int page = 1, int limit = 10}) async => extractList(
+    await get('public/$language/products/search', query: {'q': query, 'page': page, 'limit': limit}),
+    const ['products', 'data.products', 'data'],
+  ).map(Product.fromJson).toList();
+  Future<Json> localizedCategoryBySlug(String slug, {String language = 'en'}) async => extractObject(await get('public/$language/categories/${Uri.encodeComponent(slug)}'));
+  Future<Json> localizedProductBySlug(String slug, {String language = 'en'}) async => extractObject(await get('public/$language/products/${Uri.encodeComponent(slug)}'));
+  Future<Json> resolveCategoryAlias(String slug, {String language = 'en'}) async => extractObject(await get('public/$language/slug-aliases/category/${Uri.encodeComponent(slug)}'));
+  Future<Json> resolveProductAlias(String slug, {String language = 'en'}) async => extractObject(await get('public/$language/slug-aliases/product/${Uri.encodeComponent(slug)}'));
+  Future<List<Json>> activeWebsiteImagesWithProducts() async => extractList(
+    await get('website-images/active-with-products'),
+    const ['websiteImages', 'images', 'data.websiteImages', 'data.images', 'data'],
+  ).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  Future<Json> checkoutCart(Json payload) async => extractObject(await post('cart/checkout', payload));
+  Future<Json> createCategory(Json payload) async => extractObject(await post('categories', payload));
+  Future<Json> updateCategory(String id, Json payload) async => extractObject(await put('categories/$id', payload));
+  Future<Json> createProduct(Json payload) async => extractObject(await post('products', payload));
+  Future<Json> updateProduct(String id, Json payload) async => extractObject(await put('products/$id', payload));
+  Future<bool> isSlugAvailable({required String entityType, required String language, required String slug, String? excludeId}) async {
+    final response = await get('seo/slug-availability', query: {'entityType': entityType, 'language': language, 'slug': slug, 'excludeId': excludeId});
+    final body = extractObject(response);
+    return body['available'] != false;
+  }
+  String publicImageUrl(String type, String id) => '${client.dio.options.baseUrl}public/images/$type/$id';
   Future<List<Category>> categories() async => extractList(
     await get('categories'),
     const ['categories', 'data.categories', 'data'],
@@ -127,6 +180,12 @@ class ApiService {
 
   int _intValue(dynamic value, int fallback) =>
       num.tryParse('$value')?.toInt() ?? fallback;
+
+  PagedProducts _pagedProductsFrom(dynamic response, int fallbackPage) {
+    final items = extractList(response, const ['products', 'data.products', 'data']).map(Product.fromJson).toList();
+    final pagination = _extractPagination(response);
+    return PagedProducts(items: items, page: _intValue(pagination['page'], fallbackPage), totalPages: _intValue(pagination['totalPages'], fallbackPage), hasNextPage: pagination['hasNextPage'] == true || _intValue(pagination['page'], fallbackPage) < _intValue(pagination['totalPages'], fallbackPage));
+  }
 }
 
 class PagedProducts {
