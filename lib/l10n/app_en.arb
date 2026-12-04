@@ -166,5 +166,11 @@
   "sixDigitHexColor": "Use a six-digit hex color",
   "threeLetterCurrency": "Use a three-letter currency code",
   "requestFailed": "Request failed",
-  "connectionFailed": "Unable to connect to the server"
+  "connectionFailed": "Unable to connect to the server",
+  "enableOrderNotifications": "Turn on order notifications",
+  "disableOrderNotifications": "Turn off order notifications",
+  "orderNotificationsEnabled": "Order notifications are on for this device",
+  "orderNotificationsDisabled": "Order notifications are off for this device",
+  "orderNotificationsPermissionDenied": "Notification permission is denied. Allow it in the device settings.",
+  "orderNotificationsUnavailable": "Order notifications are not available in this build"
 }

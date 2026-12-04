@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../../core/config/environment.dart';
 import '../../core/network/api_client.dart';
 import '../models/models.dart';
 
@@ -17,6 +18,21 @@ class ApiService {
       (await client.dio.patch(path, data: data)).data;
   Future<void> delete(String path, {Object? data}) async =>
       client.dio.delete(path, data: data);
+
+  Options get _notificationsOptions => Options(
+    headers: {'X-Notifications-Key': Environment.notificationsApiKey},
+  );
+  Future<void> registerNotificationDevice(String token) async =>
+      client.dio.post(
+        'notifications/devices',
+        data: {'token': token, 'platform': 'android'},
+        options: _notificationsOptions,
+      );
+  Future<void> unregisterNotificationDevice(String token) async =>
+      client.dio.delete(
+        'notifications/devices/${Uri.encodeComponent(token)}',
+        options: _notificationsOptions,
+      );
 
   Future<List<Customer>> customers({String? search}) async => extractList(
     await get('customers', query: {'search': search}),

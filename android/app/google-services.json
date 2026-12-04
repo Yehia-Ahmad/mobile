@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "86373951276",
+    "project_id": "kapomatic-ec8a0",
+    "storage_bucket": "kapomatic-ec8a0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:86373951276:android:a28ce1648b6a6ec00c6e89",
+        "android_client_info": {
+          "package_name": "com.kapomatic.kapomatic_mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAlITgb3uaBHBw29rXBo1ENpfEhASWOfYk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

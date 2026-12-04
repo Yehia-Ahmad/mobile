@@ -505,4 +505,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get connectionFailed => 'Unable to connect to the server';
+
+  @override
+  String get enableOrderNotifications => 'Turn on order notifications';
+
+  @override
+  String get disableOrderNotifications => 'Turn off order notifications';
+
+  @override
+  String get orderNotificationsEnabled =>
+      'Order notifications are on for this device';
+
+  @override
+  String get orderNotificationsDisabled =>
+      'Order notifications are off for this device';
+
+  @override
+  String get orderNotificationsPermissionDenied =>
+      'Notification permission is denied. Allow it in the device settings.';
+
+  @override
+  String get orderNotificationsUnavailable =>
+      'Order notifications are not available in this build';
 }

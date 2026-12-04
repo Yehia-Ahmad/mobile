@@ -158,5 +158,11 @@
   "sixDigitHexColor": "استخدم لونًا سداسيًا من ست خانات",
   "threeLetterCurrency": "استخدم رمز عملة من ثلاثة أحرف",
   "requestFailed": "فشل الطلب",
-  "connectionFailed": "تعذر الاتصال بالخادم"
+  "connectionFailed": "تعذر الاتصال بالخادم",
+  "enableOrderNotifications": "تفعيل إشعارات الطلبات",
+  "disableOrderNotifications": "إيقاف إشعارات الطلبات",
+  "orderNotificationsEnabled": "تم تفعيل إشعارات الطلبات على هذا الجهاز",
+  "orderNotificationsDisabled": "تم إيقاف إشعارات الطلبات على هذا الجهاز",
+  "orderNotificationsPermissionDenied": "إذن الإشعارات مرفوض. اسمح به من إعدادات الجهاز.",
+  "orderNotificationsUnavailable": "إشعارات الطلبات غير متاحة في هذا الإصدار"
 }

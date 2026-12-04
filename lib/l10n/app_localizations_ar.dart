@@ -501,4 +501,26 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get connectionFailed => 'تعذر الاتصال بالخادم';
+
+  @override
+  String get enableOrderNotifications => 'تفعيل إشعارات الطلبات';
+
+  @override
+  String get disableOrderNotifications => 'إيقاف إشعارات الطلبات';
+
+  @override
+  String get orderNotificationsEnabled =>
+      'تم تفعيل إشعارات الطلبات على هذا الجهاز';
+
+  @override
+  String get orderNotificationsDisabled =>
+      'تم إيقاف إشعارات الطلبات على هذا الجهاز';
+
+  @override
+  String get orderNotificationsPermissionDenied =>
+      'إذن الإشعارات مرفوض. اسمح به من إعدادات الجهاز.';
+
+  @override
+  String get orderNotificationsUnavailable =>
+      'إشعارات الطلبات غير متاحة في هذا الإصدار';
 }

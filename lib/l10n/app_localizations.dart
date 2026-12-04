@@ -1051,6 +1051,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unable to connect to the server'**
   String get connectionFailed;
+
+  /// No description provided for @enableOrderNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on order notifications'**
+  String get enableOrderNotifications;
+
+  /// No description provided for @disableOrderNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off order notifications'**
+  String get disableOrderNotifications;
+
+  /// No description provided for @orderNotificationsEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Order notifications are on for this device'**
+  String get orderNotificationsEnabled;
+
+  /// No description provided for @orderNotificationsDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Order notifications are off for this device'**
+  String get orderNotificationsDisabled;
+
+  /// No description provided for @orderNotificationsPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification permission is denied. Allow it in the device settings.'**
+  String get orderNotificationsPermissionDenied;
+
+  /// No description provided for @orderNotificationsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Order notifications are not available in this build'**
+  String get orderNotificationsUnavailable;
 }
 
 class _AppLocalizationsDelegate

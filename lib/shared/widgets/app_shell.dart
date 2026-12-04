@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/notifications/push_notifications.dart';
 import '../../core/state/app_state.dart';
 import '../theme/app_theme.dart';
 import 'common_widgets.dart';
@@ -40,6 +41,7 @@ class AppShell extends ConsumerWidget {
         ),
         actions: [
           ...actions,
+          const _OrderNotificationsButton(),
           PopupMenuButton<String>(
             tooltip: context.l10n.changeLanguage,
             icon: const Icon(Icons.language),
@@ -93,6 +95,55 @@ class AppShell extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+class _OrderNotificationsButton extends ConsumerWidget {
+  const _OrderNotificationsButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notifications = ref.watch(orderNotificationsProvider);
+    final active = notifications.available && notifications.enabled;
+    return IconButton(
+      tooltip: !notifications.available
+          ? context.l10n.orderNotificationsUnavailable
+          : notifications.enabled
+          ? context.l10n.disableOrderNotifications
+          : context.l10n.enableOrderNotifications,
+      onPressed: !notifications.available || notifications.busy
+          ? null
+          : () => _toggle(context, ref, !notifications.enabled),
+      icon: Icon(
+        active ? Icons.notifications_active : Icons.notifications_off_outlined,
+      ),
+    );
+  }
+
+  Future<void> _toggle(BuildContext context, WidgetRef ref, bool enable) async {
+    try {
+      await ref.read(orderNotificationsProvider.notifier).setEnabled(enable);
+      if (context.mounted) {
+        showMessage(
+          context,
+          enable
+              ? context.l10n.orderNotificationsEnabled
+              : context.l10n.orderNotificationsDisabled,
+        );
+      }
+    } on OrderNotificationsPermissionDenied {
+      if (context.mounted) {
+        showMessage(
+          context,
+          context.l10n.orderNotificationsPermissionDenied,
+          error: true,
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        showMessage(context, localizedApiError(context, e), error: true);
+      }
+    }
   }
 }
 
